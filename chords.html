@@ -22,6 +22,9 @@
         if (!mobileAgent && (mobilePlatform || knownMobile)) {
           document.documentElement.classList.add("desktop-request");
         }
+      } else if (/AppleWebKit/i.test(navigator.userAgent) &&
+                 !/\b(?:Chrome|Chromium|HeadlessChrome|CriOS|Edg|EdgiOS|OPR|Opera|SamsungBrowser|Vivaldi|Brave)\//i.test(navigator.userAgent)) {
+        document.documentElement.classList.add("unsupported-browser");
       }
     })();
   </script>
@@ -30,13 +33,16 @@
     * { box-sizing: border-box; }
     [hidden] { display: none !important; }
     body { margin: 0; background: #f4f4f2; color: #1c1c1a; font: 14px/1.5 Inter, system-ui, sans-serif; }
-    .mobile-notice { display: none; }
+    .mobile-notice, .browser-notice { display: none; }
     .desktop-request-notice { display: none; }
     html.mobile-device body { background: white; }
     html.mobile-device main { display: none; }
     html.mobile-device .mobile-notice { display: grid; min-height: 100vh; place-items: center; padding: 24px; text-align: center; }
     html.desktop-request .mobile-default-notice { display: none; }
     html.desktop-request .desktop-request-notice { display: block; }
+    html.unsupported-browser body { background: white; }
+    html.unsupported-browser main { display: none; }
+    html.unsupported-browser .browser-notice { display: grid; min-height: 100vh; place-content: center; padding: 24px; text-align: center; }
     main { min-width: 848px; max-width: 1160px; margin: auto; padding: 24px 16px 48px; }
     button, input { font: inherit; color: inherit; background: white; }
     button { cursor: pointer; border: 1px solid #c9c9c4; border-radius: 6px; padding: .55em .85em; transition: background-color .15s, border-color .15s; }
@@ -62,9 +68,18 @@
     .sample-sheet button:hover { border-color: transparent; background: transparent; color: #30302d; }
     code { padding: .1em .3em; border-radius: 3px; background: #ebebe8; font-size: .95em; }
     .sheet-layout { display: grid; grid-template-columns: minmax(0, 1fr) 816px minmax(0, 1fr); align-items: start; }
-    .page-sidebar { grid-column: 3; grid-row: 1; position: sticky; top: max(16px, calc((100vh - var(--sidebar-height, 0px)) / 2)); width: 136px; max-height: calc(100vh - 32px); margin-left: 14px; overflow: auto; font: .85rem/1.4 Inter, system-ui, sans-serif; }
+    .page-sidebar { --sidebar-inset: clamp(16px, 8vh, 64px); grid-column: 3; grid-row: 1; position: sticky; top: max(var(--sidebar-inset), calc((100vh - var(--sidebar-height, 0px)) / 2)); width: 136px; max-height: calc(100vh - 2 * var(--sidebar-inset)); margin-left: 14px; overflow: auto; font: .85rem/1.4 Inter, system-ui, sans-serif; }
     .page-sidebar .error { color: #8a1f1f; overflow-wrap: anywhere; }
     .page-list { list-style: none; margin: 0; padding: 0; }
+    .song-controls h2 { margin: 0 0 8px; color: #666660; font-size: .8rem; font-weight: 600; }
+    .song-list { list-style: none; margin: 0; padding: 0; }
+    .song-card { margin: 0 0 16px; padding-bottom: 4px; border-bottom: 1px solid #deded9; }
+    .song-title { display: block; width: 100%; padding: 2px 0; border: 0; background: transparent; color: #30302d; font-size: .8rem; font-weight: 600; text-align: left; overflow-wrap: anywhere; }
+    .song-title:hover { border-color: transparent; background: transparent; text-decoration: underline; }
+    .song-page-label { display: block; color: #777771; font-size: .72rem; }
+    .song-actions { display: flex; flex-wrap: wrap; gap: 2px; margin: 3px 0 10px; }
+    .song-actions button { padding: 2px 4px; border: 0; background: transparent; color: #666660; font-size: .72rem; text-align: left; }
+    .song-actions button:hover { border-color: transparent; background: #e7e7e4; color: #1c1c1a; }
     .page-card { margin: 0 0 14px; text-align: center; }
     .page-card[draggable="true"] { cursor: grab; }
     .page-card.drag-over .page-jump { outline: 2px solid #2b6cb0; outline-offset: 3px; }
@@ -79,7 +94,7 @@
     .page-move button { min-width: 28px; padding: 2px; border: 0; background: transparent; color: #777; }
     .page-move button:hover { color: #1c1c1a; background: #e7e7e4; }
     .page-move button:disabled { visibility: hidden; }
-    .paper-stack { grid-column: 2; grid-row: 1; display: flex; min-width: 0; flex-direction: column; align-items: center; gap: 1.5em; -webkit-user-select: none; user-select: none; }
+    .paper-stack { grid-column: 2; grid-row: 1; display: flex; min-width: 0; flex-direction: column; align-items: center; gap: 1.5em; user-select: none; }
     @media (min-width: 1160px) {
       .page-sidebar { position: fixed; top: 50%; right: max(16px, calc((100vw - 1160px) / 2 + 16px)); margin-left: 0; transform: translateY(-50%); }
     }
@@ -97,12 +112,23 @@
     .lyrics-wrap { position: relative; width: calc(7.5in + .3in); height: 10in; margin: 0 -.15in; padding: 0 .15in; overflow: hidden; }
     .page-snapshot { cursor: text; content-visibility: auto; }
     /* Column-start recalculation must not shift the viewport during edits. */
-    .lyrics { width: 7.5in; column-count: 2; column-gap: .4in; column-fill: auto; height: 10in; overflow-anchor: none; }
+    .lyrics-host { position: relative; width: 7.5in; height: 10in; overflow-anchor: none; }
+    .lyrics { position: absolute; top: 0; left: 0; width: 7.5in; height: 10in; column-count: 2; column-gap: .4in; column-fill: auto; }
+    .lyrics.single-column { column-count: 1; }
     .lyric-line { position: relative; isolation: isolate; white-space: pre-wrap; break-inside: avoid; min-height: 2.6em; }
-    .lyric-line.key-line, .lyric-line.column-start-cue, .lyric-line.intro { min-height: 1.3em; }
+    .lyric-line.key-line, .lyric-line.column-start-cue { min-height: 1.3em; }
+    .lyric-line.bar-line { min-height: 1.3em; display: flow-root; }
+    .lyric-line.bar-line:is(.label-line, .intro, .section-heading):not(.column-start-cue) { min-height: 2.6em; }
     .lyric-line.column-start-cue-break { break-before: column; }
     .section-cue { font-weight: bold; }
-    .lyric-line.intro-after-title { padding-top: .65em; }
+    .section-heading .formatted-display,
+    .section-heading .line-slot.has-rich-text .lyric-input { font-weight: normal; font-style: italic; }
+    .section-heading .formatted-display strong,
+    .section-heading .line-slot.has-rich-text .lyric-input strong { font-weight: bold; font-style: normal; }
+    .section-heading :is(.bar-notation, .time-signature) { font-style: normal; }
+    .time-signature { display: inline-grid; vertical-align: middle; font-size: .8em; line-height: .75; text-align: center; }
+    .time-signature .numerator { border-bottom: 1px solid; }
+    .time-signature .fraction-slash { font-size: 0; line-height: 0; }
     .lyric-line.section-cue { line-height: 1.3; }
     .word, .pause { display: inline-flex; flex-direction: column; vertical-align: bottom; max-width: 100%; }
     .word { position: relative; padding: 0 .1em; margin: 0 -.1em; border-radius: 5px; transition: background-color .12s; }
@@ -133,7 +159,6 @@
     .lyric-line:not(.blank) .tail-slot:not(:focus-within) { width: 0; pointer-events: none; }
     .lyric-line.section-cue, .lyric-line.intro, .lyric-line.label-line { display: flow-root; }
     .lyric-line.page-break { min-height: 0; height: 1.3em; break-after: column; border-bottom: 1px dashed #c9c9c3; color: #8a8a84; font: 8pt sans-serif; line-height: 1.3em; user-select: none; }
-    /* WebKit ignores a column break on an empty, zero-height block. */
     .page-break-extra { height: 1px; break-after: column; }
     .key-word, .key-line { font-weight: bold; font-style: italic; }
     .key-line .lyric-input,
@@ -141,19 +166,20 @@
     .lyric-line.blank .tail-slot { display: block; width: calc(100% + .2em); margin: 0 -.1em; cursor: text; }
     .lyric-line.blank .tail-slot .lyric-input { left: .1em; width: calc(100% - .2em); }
     .line-slot { position: relative; display: block; min-height: 1.3em; margin: 1.3em -.1em 0; border-radius: 5px; }
-    .key-line .line-slot, .column-start-cue .line-slot, .intro .line-slot { margin-top: 0; }
+    .key-line .line-slot, .column-start-cue .line-slot, .bar-line .line-slot { margin-top: 0; }
+    .bar-line:is(.label-line, .intro, .section-heading):not(.column-start-cue) .line-slot { margin-top: 1.3em; }
     .line-size { display: block; visibility: hidden; padding: 0 .1em; min-height: 1.3em; line-height: 1.3; white-space: pre-wrap; overflow-wrap: anywhere; pointer-events: none; }
     textarea.lyric-input, div.lyric-input { resize: none; overflow: hidden; white-space: pre-wrap; overflow-wrap: anywhere; display: block; }
     .line-slot .lyric-input { left: .1em; width: calc(100% - .2em); }
-    .lyric-input, .chord-input { -webkit-user-select: text; user-select: text; }
+    .lyric-input, .chord-input { user-select: text; }
     .line-slot.has-formatted-display .line-size { display: none; }
     .formatted-display { display: block; padding: 0 .1em; min-height: 1.3em; line-height: 1.3; white-space: pre-wrap; overflow-wrap: anywhere; pointer-events: none; }
     .line-slot.has-formatted-display .lyric-input { opacity: 0; }
     .line-slot.has-formatted-display:focus-within .line-size { display: block; }
     .line-slot.has-formatted-display:focus-within .formatted-display { display: none; }
     .line-slot.has-formatted-display:focus-within .lyric-input { opacity: 1; }
-    .line-slot.has-bold-label:focus-within .line-size { display: none; }
-    .line-slot.has-bold-label:focus-within .formatted-display { display: block; visibility: hidden; }
+    .line-slot.has-rich-text:focus-within .line-size { display: none; }
+    .line-slot.has-rich-text:focus-within .formatted-display { display: block; visibility: hidden; }
     .chord-input:focus-visible, .lyric-input:focus-visible { outline: 0; }
     .pause { border-radius: 5px; }
     .extra-chord .chord-slot { min-width: .8em; }
@@ -204,6 +230,9 @@
     <p class="mobile-default-notice">sorry I didn't build a mobile version. please use a computer.</p>
     <p class="desktop-request-notice">LOL nice try. requesting desktop site won't work tho.</p>
   </div>
+  <div class="browser-notice">
+    <p>Sorry, this browser isn't supported. Safari has a bug that I can't figure out yet.</p>
+  </div>
   <main>
     <header class="app-header">
       <div class="brand">
@@ -220,12 +249,12 @@
     <details class="help">
       <summary>Formatting and page tips</summary>
       <ul>
-        <li><strong>Lyrics:</strong> Click a word or anywhere on an empty line to type; paste lyrics to add multiple lines. Click unused space in the upper or lower half of a row to edit its last chord or lyric. Drag across lyrics or from the paper margin to select and copy them with their chords. Left and right arrows, including Ctrl or Cmd+arrow, move between boxes at their edges. Press Enter for a new line; Ctrl+A twice (Cmd+A on Mac) selects the whole sheet.</li>
+        <li><strong>Lyrics:</strong> Click a word or anywhere on an empty line to type; paste lyrics to add multiple lines. Click unused space in the upper or lower half of a row to edit its last chord or lyric. Drag across lyrics or from the paper margin to select and copy them with their chords. Left and right arrows, including Ctrl or Cmd+arrow, move between boxes at their edges. Press Enter for a new line; lines containing <code>|</code> stay as one editable line, so Enter can split bar notation within the same section. Ctrl+A twice (Cmd+A on Mac) selects the whole sheet.</li>
         <li><strong>Chords:</strong> Click above a word to add a chord. A hyphen splits a word into chord blocks, such as <code>melo-dious</code>. Left and right arrows, including Ctrl or Cmd+arrow, move through a chord and between boxes at their edges; up and down move between lines. Enter moves the word under the chord to a new line; Shift+Enter starts a new page. Tab moves chord text after the cursor forward; Shift+Tab before a chord moves it back only if the previous block is empty. Backspace at the start moves it back and combines with the previous chord, or navigates back if the block is empty. Ctrl or Cmd+Backspace in an empty block jumps to the previous non-empty chord. Drag across chords to copy them; pasted chords keep their lines, skipping section headings and adding blocks when needed.</li>
         <li><strong>Title and key:</strong> Add the key in parentheses, such as <code>Song title (G)</code>, for a compact bold italic title.</li>
-        <li><strong>Sections:</strong> Lines starting with Verse, Chorus, Bridge, or <code>(</code> are bold and have no chord slots.</li>
-        <li><strong>Labels and instrumental lines:</strong> Start a line with a word and colon, such as <code>Instrumental:</code>, for a line without chord slots. The label is bold; <code>Intro:</code> immediately after a title stays compact. Time signatures like <code>4/4</code> display vertically.</li>
-        <li><strong>Pages and saving:</strong> Shift+Enter starts a new page; Backspace on an empty line after a page break removes it. Click a preview on the right to jump to a page; drag previews or use their arrows to rearrange pages. On a narrow or zoomed-in screen, scroll horizontally to reach the sidebar. Use Print or Ctrl/Cmd+P to print or save a PDF. Your sheet saves on this device; Export and Import share editable <code>.chords.json</code> files. Import can replace the sheet or add it on a new page.</li>
+        <li><strong>Sections:</strong> Lines starting with Verse, Chorus, Bridge, Tag, Intro, Interlude, Repeat, or <code>(</code> are bold and have no chord slots.</li>
+        <li><strong>Labels and instrumental lines:</strong> Start a line with a word and colon, such as <code>Instrumental:</code>, for a line without chord slots. The label is bold. For section headings, a colon or hyphen separates the bold heading from italic notes; bar notation stays upright and time signatures like <code>4/4</code> display as fractions.</li>
+        <li><strong>Pages and saving:</strong> Each detected song starts on a new page. Use its sidebar controls to switch between one and two columns or clear that song. Shift+Enter starts a new page; Backspace on an empty line after a page break removes it. Click a preview on the right to jump to a page; drag previews or use their arrows to rearrange pages. On a narrow or zoomed-in screen, scroll horizontally to reach the sidebar. Use Print or Ctrl/Cmd+P to print or save a PDF. Your sheet saves on this device; Export and Import share editable <code>.chords.json</code> files. Import can replace the sheet or add it on a new page.</li>
       </ul>
     </details>
     <div class="sheet-meta">
@@ -238,14 +267,18 @@
           <div class="paper-page">
             <div class="page-slot">
               <div class="lyrics-wrap" id="liveWrap">
-                <div class="lyrics" id="lyrics"></div>
+                <div class="lyrics-host" id="lyrics"></div>
               </div>
             </div>
           </div>
         </div>
-        <aside class="page-sidebar" id="pageSidebar" aria-label="Page previews">
+        <aside class="page-sidebar" id="pageSidebar" aria-label="Songs and page previews">
           <p class="error" id="pageError" role="alert" hidden></p>
           <ol class="page-list" id="pageList"></ol>
+          <section class="song-controls" aria-label="Song controls">
+            <h2>Songs &amp; pages</h2>
+            <ol class="song-list" id="songList"></ol>
+          </section>
         </aside>
       </div>
     </article>
@@ -264,31 +297,139 @@
   </main>
   <script>
     (() => {
-      if (document.documentElement.classList.contains("mobile-device")) return;
+      if (document.documentElement.classList.contains("mobile-device") ||
+          document.documentElement.classList.contains("unsupported-browser")) return;
       const key = "worship-notes-sheet-v1";
       const $ = (id) => document.getElementById(id);
       const lyrics = $("lyrics"), status = $("saveStatus");
-      let sheet = { text: "", chords: {}, pauses: {}, extras: {} };
+      let sheet = { text: "", chords: {}, pauses: {}, extras: {}, columns: 2 };
       const keyPattern = /^\([A-G][#b]?m?\)$/;
       const keyLine = /\([A-G][#b]?m?\)/;
       let navigation = [];
       let lyricInputs = [];
       let activePage = 0, previewPending = false, previewFrame = null, pendingFocus = null, pendingPageFocus = null;
       let hoverPosition = null, fallbackHoverRow = null;
-      const isSectionCue = (line) => /^\s*(?:(?:verse|chorus|bridge)(?=$|[\W\d_])|\()/i.test(line);
-      const isIntro = (line) => /^\s*intro:/i.test(line);
+      const isSectionCue = (line) => /^\s*(?:(?:verse|chorus|bridge|tag|intro|interlude|repeat)(?=$|[\W\d_])|\()/i.test(line);
+      const isIntro = (line) => /^\s*intro\s*(?::|-)/i.test(line);
       const labelPrefix = (line) => /^\s*[\p{L}\p{N}_'-]+:/u.exec(line)?.[0] || "";
-      const isTitle = (line) => !labelPrefix(line) && keyLine.test(line);
+      const sectionHeadingPrefix = (line) =>
+        /^\s*(?:verse|chorus|bridge|tag|intro|interlude|repeat)\b[^:|\-]*?(?:\s*[:\-])/i.exec(line)?.[0] || "";
+      const isBarLine = (line) => line.includes("|");
+      const isTitle = (line) => !isBarLine(line) && !labelPrefix(line) && keyLine.test(line);
+      const timeSignatures = () => /(?<![\p{L}\p{N}/])([1-9]\d?)\/(1|2|4|8|16|32|64)(?![\p{L}\p{N}/])/gu;
+
+      function appendFormattedLine(element, text, prefix) {
+        if (prefix) {
+          const bold = document.createElement("strong");
+          bold.textContent = prefix;
+          element.append(bold);
+        }
+        const appendText = (parent, value) => {
+          const pattern = timeSignatures();
+          let start = 0;
+          for (const match of value.matchAll(pattern)) {
+            parent.append(document.createTextNode(value.slice(start, match.index)));
+            const fraction = document.createElement("span");
+            fraction.className = "time-signature";
+            for (const [part, content] of [["numerator", match[1]], ["fraction-slash", "/"], ["denominator", match[2]]]) {
+              const span = document.createElement("span");
+              span.className = part;
+              span.textContent = content;
+              fraction.append(span);
+            }
+            parent.append(fraction);
+            start = match.index + match[0].length;
+          }
+          parent.append(document.createTextNode(value.slice(start)));
+        };
+        const suffix = text.slice(prefix.length), firstBar = suffix.indexOf("|"), lastBar = suffix.lastIndexOf("|");
+        if (firstBar < 0) {
+          appendText(element, suffix);
+        } else {
+          appendText(element, suffix.slice(0, firstBar));
+          const bars = document.createElement("span");
+          bars.className = "bar-notation";
+          const end = lastBar > firstBar ? lastBar + 1 : suffix.length;
+          appendText(bars, suffix.slice(firstBar, end));
+          element.append(bars);
+          appendText(element, suffix.slice(end));
+        }
+      }
+
+      function songSections(text = sheet.text) {
+        const lines = text.split("\n"), offsets = [];
+        let offset = 0;
+        lines.forEach((line) => {
+          offsets.push(offset);
+          offset += line.length + 1;
+        });
+        const titleLines = lines.flatMap((line, index) => isTitle(line) ? [index] : []);
+        const starts = [];
+        if (titleLines.length) {
+          const firstTitle = titleLines[0];
+          const hasUntitledContent = lines.slice(0, firstTitle).some((line) => line.trim() && line !== "\f");
+          starts.push({ startLine: 0, titleLine: hasUntitledContent ? -1 : firstTitle });
+          if (hasUntitledContent) starts.push({ startLine: firstTitle, titleLine: firstTitle });
+          for (const titleLine of titleLines.slice(1)) starts.push({ startLine: titleLine, titleLine });
+        } else {
+          starts.push({ startLine: 0, titleLine: -1 });
+        }
+        const occurrences = new Map();
+        return starts.map((start, index) => {
+          const endLine = starts[index + 1]?.startLine ?? lines.length;
+          const title = start.titleLine >= 0 ? lines[start.titleLine].trim() : "";
+          const occurrence = occurrences.get(title) || 0;
+          occurrences.set(title, occurrence + 1);
+          let visibleEndLine = endLine;
+          while (visibleEndLine > start.startLine && lines[visibleEndLine - 1] === "\f") visibleEndLine--;
+          return {
+            ...start, index,
+            endLine,
+            endOffset: offsets[endLine] ?? text.length,
+            startOffset: offsets[start.startLine] ?? 0,
+            title,
+            occurrence,
+            label: title || "Untitled song",
+            visibleEndLine,
+            hasContent: !!text.slice(offsets[start.startLine] ?? 0, offsets[endLine] ?? text.length).trim()
+          };
+        });
+      }
+
+      function matchSongLayouts(songs, previous, fallbackColumns = 2) {
+        const saved = Array.isArray(previous) ? previous : null;
+        const used = new Set();
+        return songs.map((song, index) => {
+          let previousIndex = saved?.findIndex((item) =>
+            item.title === song.title && item.occurrence === song.occurrence && !used.has(item));
+          if (previousIndex < 0 && saved?.length === songs.length && !used.has(saved[index])) previousIndex = index;
+          const match = previousIndex >= 0 ? saved[previousIndex] : null;
+          if (match) used.add(match);
+          return { ...song, columns: match?.columns ?? fallbackColumns };
+        });
+      }
+
+      function refreshSongLayouts() {
+        const songs = songSections();
+        if (sheet.text === "") {
+          sheet.songLayouts = [];
+          return songs.map((song) => ({ ...song, columns: 2 }));
+        }
+        const matched = matchSongLayouts(songs, sheet.songLayouts);
+        for (const [index, song] of matched.entries()) Object.assign(songs[index], { columns: song.columns });
+        sheet.songLayouts = songs.map(({ title, occurrence, columns }) => ({ title, occurrence, columns }));
+        return songs;
+      }
 
       function spaceChords() {
         const style = getComputedStyle(lyrics);
         const scale = lyrics.getBoundingClientRect().width / parseFloat(style.width);
         const spacing = parseFloat(style.fontSize) * .4 * scale;
         for (const entry of navigation) entry.element.style.marginRight = "";
+        const range = document.createRange();
         let previous = null;
         for (const entry of navigation) {
           if (!entry.input.value) continue;
-          const range = document.createRange();
           range.selectNodeContents(entry.size);
           let rect = range.getBoundingClientRect();
           if (previous && previous.line === entry.line &&
@@ -303,71 +444,126 @@
         }
       }
 
-      function columnGeometry() {
-        const rect = lyrics.getBoundingClientRect(), style = getComputedStyle(lyrics);
+      function columnGeometry(element = null) {
+        const group = element?.matches?.(".lyrics") ? element : element?.closest?.(".lyrics") ||
+          document.activeElement?.closest?.(".lyrics") || lyrics.querySelector(".lyrics");
+        if (!group) {
+          const rect = lyrics.getBoundingClientRect(), style = getComputedStyle(lyrics);
+          const width = parseFloat(style.width), gap = 0;
+          return { left: rect.left, top: rect.top, colStep: width, pageStep: width, columns: 1, scale: rect.width && width ? rect.width / width : 1 };
+        }
+        const rect = group.getBoundingClientRect(), style = getComputedStyle(group);
         const width = parseFloat(style.width), gap = parseFloat(style.columnGap);
-        return { left: rect.left, colStep: (width - gap) / 2 + gap, scale: rect.width && width ? rect.width / width : 1 };
+        const columns = Number(group.dataset.columns);
+        const step = width + gap;
+        return {
+          group, left: rect.left, top: rect.top,
+          colStep: (width - gap * (columns - 1)) / columns + gap,
+          pageStep: step, columns, pageStart: Number(group.dataset.pageStart) || 0,
+          scale: rect.width && width ? rect.width / width : 1
+        };
       }
 
       const columnOf = (element, geometry) =>
         Math.max(0, Math.round((element.getBoundingClientRect().left - geometry.left) / geometry.scale / geometry.colStep));
 
+      function columnPosition(element, rect = element.getBoundingClientRect()) {
+        const geometry = columnGeometry(element);
+        const center = (rect.left + rect.right) / 2;
+        const localColumn = Math.max(0, Math.floor((center - geometry.left) / (geometry.colStep * geometry.scale)));
+        const withinPage = localColumn % geometry.columns;
+        const pageInSong = Math.floor(localColumn / geometry.columns);
+        const columnLeft = geometry.left + pageInSong * geometry.pageStep * geometry.scale +
+          withinPage * geometry.colStep * geometry.scale;
+        return {
+          column: (geometry.pageStart + pageInSong) * 2 + withinPage,
+          x: center - columnLeft
+        };
+      }
+
+      function pageForRect(element, rect) {
+        const geometry = columnGeometry(element);
+        const column = Math.max(0, Math.round((rect.left - geometry.left) / geometry.scale / geometry.colStep));
+        return geometry.pageStart + Math.floor(column / geometry.columns);
+      }
+
+      function pageOf(element) {
+        const rect = element.getClientRects()[0];
+        return rect ? pageForRect(element, rect) : 0;
+      }
+
       function layoutColumns() {
-        const bounds = lyrics.getBoundingClientRect();
-        if (!bounds.width) return;
         lyrics.querySelectorAll(".column-start-cue, .column-start-cue-break").forEach((row) =>
           row.classList.remove("column-start-cue", "column-start-cue-break"));
         lyrics.querySelectorAll(".page-break-extra").forEach((row) => row.remove());
-        const geometry = columnGeometry();
-        for (const row of [...lyrics.children]) {
-          if (row.classList.contains("page-break")) {
-            const next = row.nextElementSibling;
-            if (next && !next.hidden && columnOf(next, geometry) % 2 === 1) {
-              const extra = document.createElement("div");
-              extra.className = "page-break-extra";
-              row.after(extra);
+        for (const group of lyrics.querySelectorAll(".lyrics")) {
+          const bounds = group.getBoundingClientRect();
+          if (!bounds.width) continue;
+          const geometry = columnGeometry(group);
+          for (const row of [...group.children]) {
+            if (row.classList.contains("page-break")) {
+              const next = row.nextElementSibling;
+              if (next && !next.hidden && columnOf(next, geometry) % geometry.columns !== 0) {
+                const extra = document.createElement("div");
+                extra.className = "page-break-extra";
+                row.after(extra);
+              }
+            } else if (row.matches(".section-cue, .label-line, .intro, .bar-line") && !row.classList.contains("key-line") &&
+                       Math.abs(row.getBoundingClientRect().top - bounds.top) < geometry.scale) {
+              const column = columnOf(row, geometry);
+              row.classList.add("column-start-cue");
+              if (columnOf(row, geometry) < column) row.classList.add("column-start-cue-break");
             }
-          } else if (row.classList.contains("section-cue") && !row.classList.contains("key-line") &&
-                     Math.abs(row.getBoundingClientRect().top - bounds.top) < geometry.scale) {
-            const column = columnOf(row, geometry);
-            row.classList.add("column-start-cue");
-            if (columnOf(row, geometry) < column) row.classList.add("column-start-cue-break");
           }
         }
       }
 
       function pageMetrics() {
         const style = getComputedStyle(lyrics);
-        const width = parseFloat(style.width), gap = parseFloat(style.columnGap);
+        const width = parseFloat(style.width), gap = parseFloat(getComputedStyle(lyrics.querySelector(".lyrics") || lyrics).columnGap) || .4 * 96;
         const step = width + gap;
-        let count = Math.max(1, Math.ceil((lyrics.scrollWidth + gap - 1) / step));
-        if (count > 1) {
-          // Pages after the last one holding text (or the cursor) are dropped.
-          const lines = sheet.text.split("\n"), geometry = columnGeometry();
-          const pageOf = (row) => Math.floor(columnOf(row, geometry) / 2);
+        const lines = sheet.text.split("\n"), songs = refreshSongLayouts();
+        let count = 0;
+        const groups = [...lyrics.querySelectorAll(".lyrics")];
+        groups.forEach((group, index) => {
+          group.dataset.songIndex = String(index);
+          group.dataset.columns = String(songs[index]?.columns ?? 2);
+          group.classList.toggle("single-column", Number(group.dataset.columns) === 1);
+          group.dataset.pageStart = String(count);
+          group.style.left = `${count * step}px`;
+          const geometry = columnGeometry(group);
           let last = 0;
-          for (const row of lyrics.children) {
-            if (lines[Number(row.dataset.line)]?.trim()) {
-              last = Math.max(last, pageOf(row));
+          for (const row of group.children) {
+            const line = lines[Number(row.dataset.line)];
+            if (line?.trim()) {
+              for (const rect of row.getClientRects()) {
+                const column = Math.max(0, Math.round((rect.left - geometry.left) / geometry.scale / geometry.colStep));
+                last = Math.max(last, Math.floor(column / geometry.columns));
+              }
             }
             if (row.classList.contains("page-break")) {
               let next = row.nextElementSibling;
               while (next && !next.classList.contains("lyric-line")) next = next.nextElementSibling;
-              if (next) last = Math.max(last, pageOf(next));
+              if (next && !next.hidden) last = Math.max(last, Math.floor(columnOf(next, geometry) / geometry.columns));
             }
           }
           const focusedRow = document.activeElement?.closest?.(".lyric-line");
-          if (focusedRow && lyrics.contains(focusedRow) && !focusedRow.classList.contains("virtual-line")) {
-            last = Math.max(last, pageOf(focusedRow));
+          if (focusedRow && group.contains(focusedRow) && !focusedRow.classList.contains("virtual-line")) {
+            last = Math.max(last, Math.floor(columnOf(focusedRow, geometry) / geometry.columns));
           }
-          count = Math.min(count, last + 1);
-        }
-        return { content: lyrics, width, gap, step, count };
+          const pages = last + 1;
+          group.dataset.pageCount = String(pages);
+          songs[index].startPage = count;
+          songs[index].pageCount = pages;
+          count += pages;
+        });
+        return { content: lyrics, width, gap, step, count: Math.max(1, count), songs };
       }
 
       function applyPageOffset(wrap, index, step) {
         const shift = `translateX(-${index * step}px)`;
-        for (const element of wrap.querySelectorAll(".lyrics")) element.style.transform = shift;
+        const content = wrap.querySelector(".lyrics-host");
+        if (content) content.style.transform = shift;
       }
 
       const fieldValue = (input) => input.isContentEditable ? input.textContent : input.value;
@@ -419,41 +615,48 @@
       }
 
       function snapshotRows() {
-        const geometry = columnGeometry();
+        const base = lyrics.getBoundingClientRect();
+        const style = getComputedStyle(lyrics), width = parseFloat(style.width);
+        const rootGeometry = { left: base.left, top: base.top, scale: base.width && width ? base.width / width : 1 };
         const rows = [];
-        for (const row of lyrics.children) {
-          const rects = row.getClientRects();
-          // Fragmented rows need the full content to reproduce column breaks.
-          if (rects.length > 1) return null;
-          const rect = rects[0];
-          rows.push({
-            row,
-            page: rect ? Math.floor(Math.max(0, Math.round((rect.left - geometry.left) / geometry.scale / geometry.colStep)) / 2) : -1,
-            height: rect ? rect.height / geometry.scale : 0
-          });
+        for (const group of lyrics.querySelectorAll(".lyrics")) {
+          const geometry = columnGeometry(group);
+          for (const row of group.children) {
+            const rects = [...row.getClientRects()];
+            const rect = rects[0];
+            rows.push({
+              row, group, geometry, rects,
+              page: rect ? pageForRect(row, rect) : -1,
+              height: rect ? rect.height / geometry.scale : 0
+            });
+          }
         }
-        return rows;
+        return { rows, geometry: rootGeometry, fragmented: rows.some(({ rects }) => rects.length > 1) };
       }
 
-      function makeSnapshot(index, step, rows) {
+      function makeSnapshot(index, step, measured) {
         const live = $("liveWrap");
         let snapshot;
-        if (!rows) {
+        if (measured.fragmented) {
           snapshot = live.cloneNode(true);
         } else {
           snapshot = live.cloneNode(false);
           const content = lyrics.cloneNode(false);
-          for (const { row, page, height } of rows) {
-            const copyContent = page === index || !row.classList.contains("lyric-line") ||
-              row.classList.contains("page-break");
-            const copy = row.cloneNode(copyContent);
-            if (!copyContent && !row.hidden) {
-              // Preserve the row's space without duplicating its off-page controls.
-              copy.classList.add("snapshot-placeholder");
-              copy.style.height = `${height}px`;
-              copy.style.minHeight = "0";
+          for (const group of lyrics.querySelectorAll(".lyrics")) {
+            const groupCopy = group.cloneNode(false);
+            for (const item of measured.rows.filter((entry) => entry.group === group)) {
+              const { row, page, height } = item;
+              const copyContent = page === index || !row.classList.contains("lyric-line") ||
+                row.classList.contains("page-break");
+              const copy = row.cloneNode(copyContent);
+              if (!copyContent && !row.hidden) {
+                copy.classList.add("snapshot-placeholder");
+                copy.style.height = `${height}px`;
+                copy.style.minHeight = "0";
+              }
+              groupCopy.append(copy);
             }
-            content.append(copy);
+            content.append(groupCopy);
           }
           snapshot.append(content);
         }
@@ -529,7 +732,7 @@
         layoutColumns();
         if (rangeSel || chordSel) showRange();
         const metrics = pageMetrics();
-        if (virtual && Math.floor(columnOf(virtual, columnGeometry()) / 2) >= metrics.count) {
+        if (virtual && pageOf(virtual) >= metrics.count) {
           const wasFocused = virtual.contains(document.activeElement);
           virtual.hidden = true;
           if (wasFocused) focusOffset(sheet.text.length);
@@ -553,19 +756,42 @@
           if (index !== activePage) snapshotFor(page.querySelector(".page-slot"), index, metrics.step, rows);
         }
         updateFallbackHover();
-        updatePageList(rows, metrics.step);
-        updatePrintPages(metrics);
+        updatePageList(rows, metrics.step, metrics.songs);
+        updatePrintPages(metrics, rows);
       }
 
-      function updatePageList(rows, step) {
+      let sidebarPointerActive = false, sidebarDragging = false;
+      $("pageSidebar").addEventListener("pointerdown", () => { sidebarPointerActive = true; });
+      $("pageSidebar").addEventListener("dragstart", () => { sidebarDragging = true; });
+      const releaseSidebarPointer = () => {
+        if (!sidebarPointerActive) return;
+        sidebarPointerActive = false;
+        schedulePreview();
+      };
+      for (const type of ["pointerup", "pointercancel"]) {
+        window.addEventListener(type, () => {
+          if (!sidebarDragging) releaseSidebarPointer();
+        });
+      }
+      for (const type of ["dragend", "blur"]) {
+        window.addEventListener(type, () => {
+          sidebarDragging = false;
+          releaseSidebarPointer();
+        });
+      }
+
+      function updatePageList(rows, step, songs) {
+        if (sidebarPointerActive) return;
         const sidebar = $("pageSidebar");
-        const list = $("pageList"), stack = $("paperStack");
+        const stack = $("paperStack"), scrollTop = sidebar.scrollTop;
         const current = document.activeElement?.closest?.(".page-card");
+        const currentSong = document.activeElement?.closest?.(".song-card");
         const focus = pendingPageFocus || (current && sidebar.contains(current) ?
           { index: Number(current.dataset.page), action: document.activeElement.dataset.action } : null);
+        const songFocus = !focus && currentSong && sidebar.contains(currentSong) ?
+          { index: Number(currentSong.dataset.song), action: document.activeElement.dataset.action } : null;
         pendingPageFocus = null;
-        list.replaceChildren();
-        [...stack.children].forEach((page, index) => {
+        const pageItems = [...stack.children].map((page, index) => {
           const item = document.createElement("li");
           item.className = "page-card";
           item.dataset.page = String(index);
@@ -624,15 +850,83 @@
             if (/^\d+$/.test(source)) movePage(Number(source), index, "jump");
           });
           item.append(jump, controls);
-          list.append(item);
+          return item;
         });
+        updateSongList(songs, pageItems);
         positionSidebar();
+        sidebar.scrollTop = scrollTop;
         if (focus) {
-          const item = list.children[focus.index];
+          const item = sidebar.querySelector(`.page-card[data-page="${focus.index}"]`);
           const button = item?.querySelector(`[data-action="${focus.action}"]:not(:disabled)`) ||
             item?.querySelector(".page-jump");
           button?.focus({ preventScroll: true });
+        } else if (songFocus?.action && songFocus.action !== "song-clear") {
+          sidebar.querySelector(`.song-card[data-song="${songFocus.index}"] [data-action="${songFocus.action}"]`)
+            ?.focus({ preventScroll: true });
         }
+      }
+
+      function updateSongList(songs, pageItems) {
+        const list = $("songList"), section = list.closest(".song-controls");
+        const visibleSongs = songs.filter((song) => song.hasContent);
+        const groups = document.createDocumentFragment();
+        $("pageList").replaceChildren(...(visibleSongs.length ? [] : pageItems));
+        section.hidden = !visibleSongs.length;
+        visibleSongs.forEach((song) => {
+          const item = document.createElement("li");
+          item.className = "song-card";
+          item.dataset.song = String(song.index);
+          const title = document.createElement("button");
+          title.type = "button";
+          title.className = "song-title";
+          title.dataset.action = "song-jump";
+          title.textContent = song.label;
+          title.setAttribute("aria-label", `Go to ${song.label}`);
+          title.addEventListener("click", () => {
+            $("paperStack").children[song.startPage]?.scrollIntoView({ block: "start" });
+          });
+          const pages = document.createElement("span");
+          pages.className = "song-page-label";
+          const lastPage = song.startPage + song.pageCount;
+          pages.textContent = song.pageCount > 1 ?
+            `Pages ${song.startPage + 1}-${lastPage}` : `Page ${song.startPage + 1}`;
+          const actions = document.createElement("div");
+          actions.className = "song-actions";
+          const layout = document.createElement("button");
+          layout.type = "button";
+          layout.dataset.action = "song-layout";
+          layout.textContent = song.columns === 1 ? "Single column" : "Double column";
+          layout.setAttribute("aria-pressed", String(song.columns === 1));
+          layout.title = `Current layout: ${song.columns === 1 ? "Single" : "Double"} column. Click to switch.`;
+          layout.addEventListener("click", () => {
+            const current = refreshSongLayouts();
+            const target = current[song.index];
+            if (!target) return;
+            target.columns = target.columns === 1 ? 2 : 1;
+            sheet.songLayouts = current.map(({ title, occurrence, columns }) => ({ title, occurrence, columns }));
+            save();
+            render();
+          });
+          const clear = document.createElement("button");
+          clear.type = "button";
+          clear.dataset.action = "song-clear";
+          clear.textContent = "Clear Song";
+          clear.setAttribute("aria-label", `Clear ${song.label}`);
+          clear.addEventListener("click", () => {
+            if (!confirm(`Clear ${song.label} and its chord placements?`)) return;
+            let start = song.startOffset;
+            while (start >= 2 && sheet.text.slice(start - 2, start) === "\f\n" &&
+                   (start === 2 || sheet.text[start - 3] === "\n")) start -= 2;
+            edit(start, song.endOffset, "", null, false, { discardRangeAnchors: true });
+          });
+          actions.append(layout, clear);
+          const pageList = document.createElement("ol");
+          pageList.className = "page-list";
+          pageList.append(...pageItems.slice(song.startPage, song.startPage + song.pageCount));
+          item.append(title, pages, actions, pageList);
+          groups.append(item);
+        });
+        list.replaceChildren(groups);
       }
 
       function positionSidebar(contentChanged = true) {
@@ -642,7 +936,8 @@
           return;
         }
         const layoutTop = document.querySelector(".sheet-layout").getBoundingClientRect().top;
-        const maxHeight = `${Math.max(0, window.innerHeight - Math.max(16, layoutTop) - 16)}px`;
+        const inset = Math.min(64, Math.max(16, window.innerHeight * .08));
+        const maxHeight = `${Math.max(0, window.innerHeight - Math.max(inset, layoutTop) - inset)}px`;
         const heightChanged = sidebar.style.maxHeight !== maxHeight;
         if (heightChanged) sidebar.style.maxHeight = maxHeight;
         if (!heightChanged && !contentChanged) return;
@@ -658,7 +953,7 @@
           layoutColumns();
           const metrics = pageMetrics(), count = metrics.count;
           if (from === to || from < 0 || to < 0 || from >= count || to >= count) return;
-          const geometry = columnGeometry(), lines = sheet.text.split("\n");
+          const lines = sheet.text.split("\n");
           const rows = new Map([...lyrics.querySelectorAll(".lyric-line:not(.virtual-line)")]
             .map((row) => [Number(row.dataset.line), row]));
           const pages = Array.from({ length: count }, () => []);
@@ -667,8 +962,7 @@
           lines.forEach((text, index) => {
             const row = rows.get(index);
             if (!row) throw new Error("Could not locate a page line.");
-            const pageNumbers = [...row.getClientRects()].map((rect) =>
-              Math.floor(Math.max(0, Math.round((rect.left - geometry.left) / geometry.scale / geometry.colStep)) / 2));
+            const pageNumbers = [...row.getClientRects()].map((rect) => pageForRect(row, rect));
             if (new Set(pageNumbers).size > 1) {
               throw new Error("A line spans multiple pages. Split it before rearranging pages.");
             }
@@ -717,7 +1011,10 @@
             }
             return result;
           };
-          const next = { text, chords: remap(sheet.chords), pauses: remap(sheet.pauses), extras: remap(sheet.extras) };
+          const next = {
+            text, chords: remap(sheet.chords), pauses: remap(sheet.pauses), extras: remap(sheet.extras),
+            columns: sheet.columns, songLayouts: sheet.songLayouts
+          };
           sheet = next;
           pendingFocus = null;
           pendingPageFocus = { index: to, action };
@@ -777,7 +1074,10 @@
 
       // Undo history: snapshots of the whole sheet, with rapid edits (typing) merged into one step.
       let undoStack = [], historyPos = 0, lastChange = 0, lastTypingKey = null, pasteHistoryBoundary = false;
-      const snapshotSheet = () => JSON.stringify({ text: sheet.text, chords: sheet.chords, pauses: sheet.pauses, extras: sheet.extras });
+      const snapshotSheet = () => JSON.stringify({
+        text: sheet.text, chords: sheet.chords, pauses: sheet.pauses, extras: sheet.extras,
+        columns: sheet.columns, songLayouts: sheet.songLayouts
+      });
 
       function recordHistory(typingKey = null) {
         if (!undoStack.length) return;
@@ -846,6 +1146,7 @@
       }, true);
 
       function save(typingKey = null) {
+        refreshSongLayouts();
         recordHistory(typingKey);
         try {
           localStorage.setItem(key, JSON.stringify(sheet));
@@ -1068,13 +1369,16 @@
       // Replaces sheet.text[start, end) and moves chords and pauses with the text around it.
       // Chords inside the replaced range are dropped; pausesStay keeps a pause that sits exactly at an insertion point.
       function edit(start, end, replacement, focusOffset, pausesStay = false,
-                    { fragment = null, fragmentOffset = 0, typingKey = null, discardChordAtStart = false } = {}) {
+                    { fragment = null, fragmentOffset = 0, typingKey = null, discardChordAtStart = false,
+                      discardRangeAnchors = false } = {}) {
         const delta = replacement.length - (end - start);
         const oldText = sheet.text, newText = oldText.slice(0, start) + replacement + oldText.slice(end);
         const remap = (map, isPause) => {
           const result = {};
           for (const [position, value] of Object.entries(map)) {
             let next = Number(position);
+            if (discardRangeAnchors && next >= start &&
+                (next < end || (end === oldText.length && next === end))) continue;
             if (next < start || (next === start && (end > start || (isPause && pausesStay)))) {
               // stays where it is
             } else if (next >= end) {
@@ -1119,7 +1423,8 @@
         const extras = {};
         for (const [position, values] of Object.entries(sheet.extras)) {
           const lineEnd = Number(position), lineStart = oldText.lastIndexOf("\n", lineEnd - 1) + 1;
-          if (start <= lineStart && end > lineEnd) continue;
+          if (start <= lineStart && (end > lineEnd ||
+              (discardRangeAnchors && end === oldText.length && end === lineEnd))) continue;
           const anchor = Math.max(lineStart, lineEnd - 1);
           const moved = anchor < start ? anchor : anchor >= end ? anchor + delta : Math.max(0, start + replacement.length - 1);
           const nextEnd = newText.indexOf("\n", moved);
@@ -1267,17 +1572,15 @@
         return index;
       }
 
-      function lyricField(entry, value, label, boldLabel = false) {
+      function lyricField(entry, value, label, boldPrefix = "", richText = false) {
         const slot = document.createElement("span");
         slot.className = entry.kind === "word" ? "lyric-slot" : entry.kind === "tail" ? "tail-slot" : "line-slot";
-        const input = document.createElement(boldLabel ? "div" : entry.kind === "line" ? "textarea" : "input");
-        if (boldLabel) {
+        const input = document.createElement(richText ? "div" : entry.kind === "line" ? "textarea" : "input");
+        if (richText) {
           input.contentEditable = "true";
           input.setAttribute("role", "textbox");
           input.setAttribute("aria-multiline", "true");
-          const prefix = labelPrefix(value), strong = document.createElement("strong");
-          strong.textContent = prefix;
-          input.append(strong, document.createTextNode(value.slice(prefix.length)));
+          appendFormattedLine(input, value, boldPrefix);
         } else {
           if (entry.kind === "line") input.rows = 1;
           else input.type = "text";
@@ -1338,7 +1641,7 @@
           const a = start ?? fieldValue(input).length, b = end ?? a;
           entry.paste(fragment ? fragment.text : raw.replace(/\r\n?/g, "\n").replace(/\t/g, " "), a, b, fragment);
         });
-        if (boldLabel) input.addEventListener("beforeinput", (event) => {
+        if (richText) input.addEventListener("beforeinput", (event) => {
           if (event.inputType !== "insertParagraph" && event.inputType !== "insertLineBreak") return;
           event.preventDefault();
           const [start, end] = fieldSelection(input);
@@ -1474,18 +1777,16 @@
         return slot;
       }
 
-      function fixedLineField(lineStart, lineEnd, line, lineIndex, boldLabel = false) {
+      function fixedLineField(lineStart, lineEnd, line, lineIndex, boldPrefix = "") {
         const entry = { kind: "line", line: lineIndex, lineStart, lineEnd };
-        const slot = lyricField(entry, line, "Lyric line", boldLabel);
-        if (boldLabel) {
+        const richText = !!boldPrefix || (isBarLine(line) && timeSignatures().test(line));
+        const slot = lyricField(entry, line, "Lyric line", boldPrefix, richText);
+        if (richText) {
           const display = document.createElement("span");
           display.className = "formatted-display";
           display.setAttribute("aria-hidden", "true");
-          const prefix = labelPrefix(line);
-          const bold = document.createElement("strong");
-          bold.textContent = prefix;
-          display.append(bold, document.createTextNode(line.slice(prefix.length)));
-          slot.classList.add("has-bold-label", "has-formatted-display");
+          appendFormattedLine(display, line, boldPrefix);
+          slot.classList.add("has-rich-text", "has-formatted-display");
           slot.prepend(display);
         }
         entry.input_ = () => {
@@ -1514,13 +1815,29 @@
       }
 
       function render() {
+        document.title = sheetName();
+        const songs = refreshSongLayouts();
         lyrics.querySelectorAll(".editing-row").forEach((row) => row.classList.remove("editing-row"));
         lyrics.replaceChildren();
+        const groups = songs.map((song, index) => {
+          const group = document.createElement("div");
+          group.className = "lyrics";
+          group.classList.toggle("single-column", song.columns === 1);
+          group.dataset.songIndex = String(index);
+          group.dataset.columns = String(song.columns);
+          group.dataset.pageStart = "0";
+          group.style.left = "0";
+          lyrics.append(group);
+          return group;
+        });
         navigation = [];
         lyricInputs = [];
         let offset = 0;
+        let songIndex = 0;
         const lines = sheet.text.split("\n");
         lines.forEach((line, lineIndex) => {
+          while (songIndex + 1 < songs.length && lineIndex >= songs[songIndex].endLine) songIndex++;
+          const group = groups[songIndex];
           const row = document.createElement("div");
           row.className = "lyric-line" + (line ? "" : " blank");
           if (!line && sheet.text && lineIndex === lines.length - 1) row.classList.add("add-line");
@@ -1529,7 +1846,8 @@
             row.className = "lyric-line page-break";
             row.setAttribute("aria-hidden", "true");
             row.textContent = "Page break";
-            lyrics.append(row);
+            if (lineIndex >= songs[songIndex].visibleEndLine) row.hidden = true;
+            group.append(row);
             offset += 2;
             return;
           }
@@ -1537,15 +1855,20 @@
           const intro = isIntro(line);
           const titleLine = isTitle(line);
           const label = !!labelPrefix(line);
+          const barLine = isBarLine(line);
+          const headingPrefix = sectionHeadingPrefix(line);
+          if (barLine) row.classList.add("bar-line");
+          if (headingPrefix) row.classList.add("section-heading");
           if (titleLine) row.className += " key-line";
-          const cue = !label && (isSectionCue(line) || titleLine);
-          if (cue || label) {
+          const cue = !label && !barLine && (isSectionCue(line) || titleLine);
+          if (cue || label || barLine) {
             if (cue) row.className += " section-cue";
             const previous = lines[lineIndex - 1];
             const introAfterTitle = intro && previous && isTitle(previous);
-            if (introAfterTitle) row.className += " intro intro-after-title";
+            if (introAfterTitle) row.className += " intro";
             else if (label) row.className += " label-line";
-            row.append(fixedLineField(lineStart, lineEnd, line, lineIndex, label));
+            row.append(fixedLineField(lineStart, lineEnd, line, lineIndex,
+              label ? labelPrefix(line) : headingPrefix));
           } else {
             if (line.trim()) renderGap(row, offset, lineIndex);
             for (const match of line.matchAll(/\s+|\S+/g)) {
@@ -1575,7 +1898,7 @@
             if (line.trim()) renderExtraChords(row, lineEnd, lineIndex);
             row.append(tailField(lineStart, lineEnd, line, lineIndex, !sheet.text));
           }
-          lyrics.append(row);
+          group.append(row);
           offset += line.length + 1;
         });
         if (sheet.text && !sheet.text.endsWith("\n")) {
@@ -1583,7 +1906,7 @@
           row.className = "lyric-line blank add-line virtual-line";
           row.dataset.line = String(lines.length);
           row.append(tailField(sheet.text.length, sheet.text.length, "", lines.length, false, true));
-          lyrics.append(row);
+          groups.at(-1).append(row);
         }
         if (pendingFocus !== null) {
           const target = pendingFocus;
@@ -1725,25 +2048,23 @@
           target = blocks[index + direction];
         } else {
           const direction = key === "ArrowUp" ? -1 : 1;
-          const geometry = columnGeometry(), base = lyrics.getBoundingClientRect();
-          const step = geometry.colStep * geometry.scale;
+          const base = lyrics.getBoundingClientRect();
           const rect = source.element.getBoundingClientRect();
-          const column = Math.max(0, Math.floor(((rect.left + rect.right) / 2 - base.left) / step));
-          const x = (rect.left + rect.right) / 2 - base.left - column * step;
+          const sourcePosition = columnPosition(source.element, rect);
           let bestColumn = Infinity, bestRow = Infinity, bestX = Infinity;
           for (const candidate of blocks) {
             if (candidate === source) continue;
             const box = candidate.element.getBoundingClientRect();
-            const candidateColumn = Math.max(0, Math.floor(((box.left + box.right) / 2 - base.left) / step));
-            const columnDistance = (candidateColumn - column) * direction;
+            const candidatePosition = columnPosition(candidate.element, box);
+            const columnDistance = (candidatePosition.column - sourcePosition.column) * direction;
             if (columnDistance < 0) continue;
             const delta = (box.bottom - rect.bottom) * direction;
-            if (columnDistance === 0 && delta <= geometry.scale * .5) continue;
-            const rowDistance = columnDistance === 0 ? delta : box.bottom * direction;
-            const dx = Math.abs((box.left + box.right) / 2 - base.left - candidateColumn * step - x);
+            if (columnDistance === 0 && delta <= .5) continue;
+            const rowDistance = columnDistance === 0 ? delta : (box.bottom - base.top) * direction;
+            const dx = Math.abs(candidatePosition.x - sourcePosition.x);
             if (columnDistance < bestColumn ||
-                (columnDistance === bestColumn && (rowDistance < bestRow - geometry.scale * .5 ||
-                  (Math.abs(rowDistance - bestRow) <= geometry.scale * .5 && dx < bestX)))) {
+                (columnDistance === bestColumn && (rowDistance < bestRow - .5 ||
+                  (Math.abs(rowDistance - bestRow) <= .5 && dx < bestX)))) {
               target = candidate;
               bestColumn = columnDistance;
               bestRow = rowDistance;
@@ -2026,26 +2347,26 @@
       }
 
       function paperWrapAt(x, y) {
-        let page = null, pageDistance = Infinity;
+        let page = null, pageWidth = 0, pageDistance = Infinity;
         for (const candidate of $("paperStack").children) {
           const box = candidate.getBoundingClientRect();
           const dx = Math.max(box.left - x, x - box.right, 0);
           const dy = Math.max(box.top - y, y - box.bottom, 0);
           const distance = dx * dx + dy * dy;
-          if (distance < pageDistance) { page = candidate; pageDistance = distance; }
+          if (distance < pageDistance) { page = candidate; pageWidth = box.width; pageDistance = distance; }
         }
         const wrap = page?.querySelector(".lyrics-wrap");
-        return wrap ? { wrap, scale: page.getBoundingClientRect().width / 816 } : null;
+        return wrap ? { wrap, scale: pageWidth / 816 } : null;
       }
 
       function lyricEntryAt(x, y, row = null) {
         const paper = paperWrapAt(x, y);
         if (!paper) return null;
         const { wrap } = paper;
+        if (row && !wrap.contains(row)) return null;
         const clip = wrap.getBoundingClientRect();
         let best = null, bestDistance = Infinity;
-        for (const input of wrap.querySelectorAll(".lyric-input")) {
-          if (row && !row.contains(input)) continue;
+        for (const input of (row || wrap).querySelectorAll(".lyric-input")) {
           const box = input.getBoundingClientRect();
           if (!box.width || !box.height || box.right <= clip.left || box.left >= clip.right ||
               box.bottom <= clip.top || box.top >= clip.bottom) continue;
@@ -2063,10 +2384,10 @@
         const paper = paperWrapAt(x, y);
         if (!paper) return null;
         const { wrap, scale } = paper, clip = wrap.getBoundingClientRect(), blocks = chordBlocks();
+        if (row && !wrap.contains(row)) return null;
         const indices = new Map(blocks.map((block, index) => [block, index]));
         let best = null, bestDistance = Infinity, height = null, reach = 0;
-        for (const input of wrap.querySelectorAll(".chord-input")) {
-          if (row && !row.contains(input)) continue;
+        for (const input of (row || wrap).querySelectorAll(".chord-input")) {
           const entry = navigation[Number(input.dataset.nav)] || navigation.find((item) => item.input === input);
           if (!entry) continue;
           const block = chordBlock(entry), index = indices.get(block);
@@ -2394,7 +2715,7 @@
       const exportFormat = "beeffilet-chord-sheet";
       const legacyExportFormat = "beeffilet-worship-sheet";
       const exportVersion = 1;
-      function sheetFilename() {
+      function sheetName() {
         const titles = [...new Set(sheet.text.split("\n").flatMap((line) => {
           if (!isTitle(line)) return [];
           const key = keyLine.exec(line);
@@ -2405,7 +2726,7 @@
           .replace(/\s+/g, " ")
           .trim()
           .replace(/[. ]+$/, "");
-        return `${title || "chord-sheet"}.chords.json`;
+        return title || "chord-sheet";
       }
 
       function parseSheetData(parsed) {
@@ -2415,6 +2736,11 @@
             (isExport ? parsed.version !== exportVersion : parsed.version !== undefined && typeof parsed.version !== "string") ||
             typeof parsed.text !== "string" || (parsed.title !== undefined && typeof parsed.title !== "string") ||
             (parsed.songKey !== undefined && typeof parsed.songKey !== "string") ||
+            (parsed.columns !== undefined && parsed.columns !== 1 && parsed.columns !== 2) ||
+            (parsed.songLayouts !== undefined && (!Array.isArray(parsed.songLayouts) ||
+              parsed.songLayouts.some((item) => !item || typeof item !== "object" || Array.isArray(item) ||
+                typeof item.title !== "string" || !Number.isSafeInteger(item.occurrence) || item.occurrence < 0 ||
+                (item.columns !== 1 && item.columns !== 2)))) ||
             (parsed.pauses !== undefined && (!parsed.pauses || typeof parsed.pauses !== "object" ||
               Array.isArray(parsed.pauses) || Object.entries(parsed.pauses).some(([position, values]) =>
                 !/^\d+$/.test(position) || !Array.isArray(values) || values.some((value) => typeof value !== "string" || !value)))) ||
@@ -2425,15 +2751,24 @@
             Object.entries(parsed.chords).some(([position, chord]) => !/^\d+$/.test(position) || typeof chord !== "string")) {
           throw new Error("The file is not a supported chord sheet.");
         }
-        let result = { text: parsed.text, chords: parsed.chords, pauses: parsed.pauses ?? {}, extras: parsed.extras ?? {} };
+        let result = {
+          text: parsed.text, chords: parsed.chords, pauses: parsed.pauses ?? {}, extras: parsed.extras ?? {},
+          columns: parsed.columns ?? 2, songLayouts: parsed.songLayouts ?? null
+        };
         if (!isExport) {
           const head = [(parsed.title || "").trim(), parsed.songKey ? `(${parsed.songKey.trim()})` : ""].filter(Boolean).join(" ");
           if (head) {
             const shift = head.length + 1;
             const move = (map) => Object.fromEntries(Object.entries(map).map(([position, value]) => [Number(position) + shift, value]));
-            result = { text: head + "\n" + result.text, chords: move(result.chords), pauses: move(result.pauses), extras: move(result.extras) };
+            result = {
+              ...result, text: head + "\n" + result.text,
+              chords: move(result.chords), pauses: move(result.pauses), extras: move(result.extras)
+            };
           }
         }
+        result.songLayouts = matchSongLayouts(songSections(result.text), result.songLayouts,
+          Array.isArray(parsed.songLayouts) ? 2 : result.columns)
+          .map(({ title, occurrence, columns }) => ({ title, occurrence, columns }));
         return result;
       }
 
@@ -2457,11 +2792,16 @@
           }
           return result;
         };
+        const text = current.text + separator + imported.text;
+        const songLayouts = matchSongLayouts(songSections(text), [...current.songLayouts, ...imported.songLayouts])
+          .map(({ title, occurrence, columns }) => ({ title, occurrence, columns }));
         return {
-          text: current.text + separator + imported.text,
+          text,
           chords: merge(current.chords, imported.chords),
           pauses: merge(current.pauses, imported.pauses),
-          extras: merge(current.extras, imported.extras)
+          extras: merge(current.extras, imported.extras),
+          columns: current.columns,
+          songLayouts
         };
       }
 
@@ -2500,7 +2840,7 @@
 
       $("newSheet").addEventListener("click", () => {
         if (sheet.text && !confirm("Start a new sheet? This will replace the sheet saved on this device.")) return;
-        sheet = { text: "", chords: {}, pauses: {}, extras: {} };
+        sheet = { text: "", chords: {}, pauses: {}, extras: {}, columns: 2 };
         save();
         render();
       });
@@ -2515,7 +2855,7 @@
           const url = URL.createObjectURL(blob);
           const link = document.createElement("a");
           link.href = url;
-          link.download = sheetFilename();
+          link.download = `${sheetName()}.chords.json`;
           document.body.append(link);
           link.click();
           link.remove();
@@ -2559,32 +2899,31 @@
           input.value = "";
         }
       });
-      function updatePrintPages(metrics) {
+      function updatePrintPages(metrics, measured) {
         const pages = $("printPages");
-        pages.replaceChildren();
-        const base = lyrics.getBoundingClientRect();
-        const geometry = columnGeometry();
+        const fragment = document.createDocumentFragment(), wraps = [];
+        const { geometry } = measured;
         for (let index = 0; index < metrics.count; index++) {
           const printPage = document.createElement("div");
           printPage.className = "print-page";
           const wrap = document.createElement("div");
           wrap.className = "lyrics-wrap";
           printPage.append(wrap);
-          pages.append(printPage);
+          fragment.append(printPage);
+          wraps.push(wrap);
         }
         // Print engines can reflow multicolumn content; preserve the editor's measured fragments instead.
-        for (const row of lyrics.children) {
+        for (const { row, rects } of measured.rows) {
           if (!row.classList.contains("lyric-line") || row.classList.contains("page-break") ||
               row.classList.contains("virtual-line") || row.hidden) continue;
           let offset = 0;
-          for (const rect of row.getClientRects()) {
-            const column = Math.max(0, Math.round((rect.left - base.left) / geometry.scale / geometry.colStep));
-            const index = Math.floor(column / 2);
+          for (const rect of rects) {
+            const index = pageForRect(row, rect);
             if (index < metrics.count && rect.height) {
               const clip = document.createElement("div"), copy = row.cloneNode(true);
               clip.className = "print-row-clip";
-              clip.style.left = `${(rect.left - base.left) / geometry.scale - index * metrics.step - 2}px`;
-              clip.style.top = `${(rect.top - base.top) / geometry.scale}px`;
+              clip.style.left = `${(rect.left - geometry.left) / geometry.scale - index * metrics.step - 2}px`;
+              clip.style.top = `${(rect.top - geometry.top) / geometry.scale}px`;
               clip.style.width = `${rect.width / geometry.scale + 4}px`;
               clip.style.height = `${rect.height / geometry.scale}px`;
               copy.style.top = `${-offset}px`;
@@ -2597,14 +2936,14 @@
               });
               copy.querySelectorAll("[contenteditable]").forEach((element) => element.removeAttribute("contenteditable"));
               clip.append(copy);
-              pages.children[index].firstElementChild.append(clip);
+              wraps[index].append(clip);
             }
             offset += rect.height / geometry.scale;
           }
         }
+        pages.replaceChildren(fragment);
       }
       window.addEventListener("beforeprint", () => {
-        // Safari may already have applied print styles and hidden the editor.
         if (lyrics.getBoundingClientRect().width) flushPreview();
       });
       window.addEventListener("resize", schedulePreview);
