@@ -86,7 +86,7 @@
     .page-jump { display: block; width: fit-content; margin: auto; padding: 0; border: 0; border-radius: 0; background: white; box-shadow: 0 1px 5px #0002; }
     .page-jump:hover { background: white; box-shadow: 0 2px 8px #0003; }
     .page-thumbnail { width: 110px; height: 143px; overflow: hidden; pointer-events: none; }
-    .page-thumbnail .paper-page { transform: scale(.132); transform-origin: top left; text-align: start; box-shadow: none; outline: 0; }
+    .page-thumbnail .paper-page { transform: scale(.132); transform-origin: top left; text-align: start; box-shadow: none; outline: 0; content-visibility: auto; }
     .page-thumbnail .page-snapshot { content-visibility: visible; }
     .page-thumbnail .virtual-line { display: none; }
     .page-thumbnail .lyric-line.page-break { visibility: hidden; }
@@ -185,7 +185,7 @@
     .extra-chord .chord-slot { min-width: .8em; }
     .pause:focus-within .chord-slot { min-width: .7em; }
     .error { font-weight: bold; }
-    .print-pages { position: absolute; top: 0; left: -10000px; width: 8.5in; }
+    .print-pages { position: absolute; top: 0; left: -10000px; width: 8.5in; content-visibility: auto; }
     .print-page { width: 8.5in; height: 11in; padding: .5in; overflow: hidden; break-after: page; }
     .print-page:last-child { break-after: auto; }
     .print-page .lyrics-wrap { width: 7.5in; margin: 0; padding: 0; overflow: hidden; }
@@ -198,7 +198,8 @@
       body { background: white; }
       main { min-width: 0; max-width: none; margin: 0; padding: 0; }
       .app-header, .sheet-meta, .sheet, .help { display: none; }
-      .print-pages { position: static; width: 7.5in; }
+      .sheet.print-measure { display: block; position: fixed; top: 0; left: -10000px; visibility: hidden; }
+      .print-pages { position: static; width: 7.5in; content-visibility: visible; }
       .print-page { width: 7.5in; height: 1px; padding: 0; overflow: visible; }
       /* Row clips can overhang the columns and trigger shrink-to-fit. */
       .print-page .lyrics-wrap { height: 0; overflow-x: clip; overflow-y: visible; }
@@ -252,7 +253,7 @@
         <li><strong>Lyrics:</strong> Click a word or anywhere on an empty line to type; paste lyrics to add multiple lines. Click unused space in the upper or lower half of a row to edit its last chord or lyric. Drag across lyrics or from the paper margin to select and copy them with their chords. Left and right arrows, including Ctrl or Cmd+arrow, move between boxes at their edges. Press Enter for a new line; lines containing <code>|</code> stay as one editable line, so Enter can split bar notation within the same section. Ctrl+A twice (Cmd+A on Mac) selects the whole sheet.</li>
         <li><strong>Chords:</strong> Click above a word to add a chord. A hyphen splits a word into chord blocks, such as <code>melo-dious</code>. Left and right arrows, including Ctrl or Cmd+arrow, move through a chord and between boxes at their edges; up and down move between lines. Enter moves the word under the chord to a new line; Shift+Enter starts a new page. Tab moves chord text after the cursor forward; Shift+Tab before a chord moves it back only if the previous block is empty. Backspace at the start moves it back and combines with the previous chord, or navigates back if the block is empty. Ctrl or Cmd+Backspace in an empty block jumps to the previous non-empty chord. Drag across chords to copy them; pasted chords keep their lines, skipping section headings and adding blocks when needed.</li>
         <li><strong>Title and key:</strong> Add the key in parentheses, such as <code>Song title (G)</code>, for a compact bold italic title.</li>
-        <li><strong>Sections:</strong> Lines starting with Verse, Chorus, Bridge, Tag, Intro, Interlude, Repeat, or <code>(</code> are bold and have no chord slots.</li>
+        <li><strong>Sections:</strong> Lines starting with Verse, Chorus, Refrain, Bridge, Tag, Intro, Interlude, Repeat, or <code>(</code> are bold and have no chord slots.</li>
         <li><strong>Labels and instrumental lines:</strong> Start a line with a word and colon, such as <code>Instrumental:</code>, for a line without chord slots. The label is bold. For section headings, a colon or hyphen separates the bold heading from italic notes; bar notation stays upright and time signatures like <code>4/4</code> display as fractions.</li>
         <li><strong>Pages and saving:</strong> Each detected song starts on a new page. Use its sidebar controls to switch between one and two columns or clear that song. Shift+Enter starts a new page; Backspace on an empty line after a page break removes it. Click a preview on the right to jump to a page; drag previews or use their arrows to rearrange pages. On a narrow or zoomed-in screen, scroll horizontally to reach the sidebar. Use Print or Ctrl/Cmd+P to print or save a PDF. Your sheet saves on this device; Export and Import share editable <code>.chords.json</code> files. Import can replace the sheet or add it on a new page.</li>
       </ul>
@@ -307,13 +308,13 @@
       const keyLine = /\([A-G][#b]?m?\)/;
       let navigation = [];
       let lyricInputs = [];
-      let activePage = 0, previewPending = false, previewFrame = null, pendingFocus = null, pendingPageFocus = null;
+      let activePage = 0, previewPending = false, previewFrame = null, previewTimer = null, pendingFocus = null, pendingPageFocus = null;
       let hoverPosition = null, fallbackHoverRow = null;
-      const isSectionCue = (line) => /^\s*(?:(?:verse|chorus|bridge|tag|intro|interlude|repeat)(?=$|[\W\d_])|\()/i.test(line);
+      const isSectionCue = (line) => /^\s*(?:(?:verse|chorus|refrain|bridge|tag|intro|interlude|repeat)(?=$|[\W\d_])|\()/i.test(line);
       const isIntro = (line) => /^\s*intro\s*(?::|-)/i.test(line);
       const labelPrefix = (line) => /^\s*[\p{L}\p{N}_'-]+:/u.exec(line)?.[0] || "";
       const sectionHeadingPrefix = (line) =>
-        /^\s*(?:verse|chorus|bridge|tag|intro|interlude|repeat)\b[^:|\-]*?(?:\s*[:\-])/i.exec(line)?.[0] || "";
+        /^\s*(?:verse|chorus|refrain|bridge|tag|intro|interlude|repeat)\b[^:|\-]*?(?:\s*[:\-])/i.exec(line)?.[0] || "";
       const isBarLine = (line) => line.includes("|");
       const isTitle = (line) => !isBarLine(line) && !labelPrefix(line) && keyLine.test(line);
       const timeSignatures = () => /(?<![\p{L}\p{N}/])([1-9]\d?)\/(1|2|4|8|16|32|64)(?![\p{L}\p{N}/])/gu;
@@ -481,8 +482,7 @@
         };
       }
 
-      function pageForRect(element, rect) {
-        const geometry = columnGeometry(element);
+      function pageForRect(element, rect, geometry = columnGeometry(element)) {
         const column = Math.max(0, Math.round((rect.left - geometry.left) / geometry.scale / geometry.colStep));
         return geometry.pageStart + Math.floor(column / geometry.columns);
       }
@@ -626,7 +626,7 @@
             const rect = rects[0];
             rows.push({
               row, group, geometry, rects,
-              page: rect ? pageForRect(row, rect) : -1,
+              page: rect ? pageForRect(row, rect, geometry) : -1,
               height: rect ? rect.height / geometry.scale : 0
             });
           }
@@ -636,16 +636,15 @@
 
       function makeSnapshot(index, step, measured) {
         const live = $("liveWrap");
-        let snapshot;
-        if (measured.fragmented) {
-          snapshot = live.cloneNode(true);
-        } else {
-          snapshot = live.cloneNode(false);
-          const content = lyrics.cloneNode(false);
-          for (const group of lyrics.querySelectorAll(".lyrics")) {
-            const groupCopy = group.cloneNode(false);
-            for (const item of measured.rows.filter((entry) => entry.group === group)) {
-              const { row, page, height } = item;
+        const includesPage = (group) => index >= Number(group.dataset.pageStart) &&
+          index < Number(group.dataset.pageStart) + Number(group.dataset.pageCount);
+        const snapshot = live.cloneNode(false);
+        const content = lyrics.cloneNode(false);
+        for (const group of lyrics.querySelectorAll(".lyrics")) {
+          if (!includesPage(group)) continue;
+          const groupCopy = group.cloneNode(measured.fragmented);
+          if (!measured.fragmented) {
+            for (const { row, page, height } of measured.rows.filter((entry) => entry.group === group)) {
               const copyContent = page === index || !row.classList.contains("lyric-line") ||
                 row.classList.contains("page-break");
               const copy = row.cloneNode(copyContent);
@@ -656,10 +655,10 @@
               }
               groupCopy.append(copy);
             }
-            content.append(groupCopy);
           }
-          snapshot.append(content);
+          content.append(groupCopy);
         }
+        snapshot.append(content);
         snapshot.removeAttribute("id");
         snapshot.classList.add("page-snapshot");
         snapshot.setAttribute("aria-hidden", "true");
@@ -854,7 +853,7 @@
         });
         updateSongList(songs, pageItems);
         positionSidebar();
-        sidebar.scrollTop = scrollTop;
+        if (scrollTop) sidebar.scrollTop = scrollTop;
         if (focus) {
           const item = sidebar.querySelector(`.page-card[data-page="${focus.index}"]`);
           const button = item?.querySelector(`[data-action="${focus.action}"]:not(:disabled)`) ||
@@ -913,11 +912,12 @@
           clear.textContent = "Clear Song";
           clear.setAttribute("aria-label", `Clear ${song.label}`);
           clear.addEventListener("click", () => {
-            if (!confirm(`Clear ${song.label} and its chord placements?`)) return;
-            let start = song.startOffset;
+            const current = refreshSongLayouts()[song.index];
+            if (!current || !confirm(`Clear ${current.label} and its chord placements?`)) return;
+            let start = current.startOffset;
             while (start >= 2 && sheet.text.slice(start - 2, start) === "\f\n" &&
                    (start === 2 || sheet.text[start - 3] === "\n")) start -= 2;
-            edit(start, song.endOffset, "", null, false, { discardRangeAnchors: true });
+            edit(start, current.endOffset, "", null, false, { discardRangeAnchors: true });
           });
           actions.append(layout, clear);
           const pageList = document.createElement("ol");
@@ -1057,15 +1057,39 @@
         updateFallbackHover();
       });
 
-      function schedulePreview() {
-        if (previewPending) return;
+      function schedulePreview(defer = false) {
+        if (defer) {
+          if (previewTimer !== null) clearTimeout(previewTimer);
+          if (previewFrame !== null) cancelAnimationFrame(previewFrame);
+          previewFrame = null;
+          previewPending = true;
+          previewTimer = setTimeout(() => {
+            previewTimer = null;
+            previewFrame = requestAnimationFrame(() => {
+              previewFrame = null;
+              previewPending = false;
+              syncPreview();
+            });
+          }, 180);
+          return;
+        }
+        if (previewPending && previewTimer === null) return;
+        if (previewTimer !== null) clearTimeout(previewTimer);
+        previewTimer = null;
         previewPending = true;
-        previewFrame = requestAnimationFrame(() => { previewPending = false; syncPreview(); });
+        previewFrame = requestAnimationFrame(() => {
+          previewFrame = null;
+          previewPending = false;
+          syncPreview();
+        });
       }
 
       function flushPreview() {
         if (!previewPending) return;
-        cancelAnimationFrame(previewFrame);
+        if (previewTimer !== null) clearTimeout(previewTimer);
+        if (previewFrame !== null) cancelAnimationFrame(previewFrame);
+        previewTimer = null;
+        previewFrame = null;
         previewPending = false;
         syncPreview();
         // Finish laying out the prepared pages before the print dialog snapshots them.
@@ -1157,7 +1181,7 @@
           status.className = "save-status error";
           status.textContent = "Could not save on this device. Print or save a PDF to keep your work.";
         }
-        schedulePreview();
+        schedulePreview(typingKey !== null);
       }
 
       function splitFromChord(entry, pageBreak) {
@@ -1344,7 +1368,7 @@
           element.className = "pause extra-chord";
           entry.element = element;
           const slot = chordSlot(value, "Chord after lyrics", (next) => {
-            sheet.extras[position][index] = next;
+            sheet.extras[entry.position][index] = next;
           }, entry);
           const bottom = document.createElement("span");
           bottom.className = "pause-bottom";
@@ -1366,11 +1390,30 @@
         return parts;
       }
 
+      function shiftWordPositions(changed, boundary, delta) {
+        for (const entry of lyricInputs) entry.shift(boundary, delta, changed);
+        const groups = new Set();
+        for (const entry of navigation) {
+          if (entry.kind === "word") {
+            const position = Number(entry.element.dataset.position);
+            if (position >= boundary) entry.element.dataset.position = String(position + delta);
+          } else if (entry.kind === "gap" && !groups.has(entry.group)) {
+            groups.add(entry.group);
+            if (entry.group.position >= boundary) {
+              entry.group.position += delta;
+              entry.group.element.dataset.position = String(entry.group.position);
+            }
+          } else if (entry.kind === "extra" && entry.position >= boundary) {
+            entry.position += delta;
+          }
+        }
+      }
+
       // Replaces sheet.text[start, end) and moves chords and pauses with the text around it.
       // Chords inside the replaced range are dropped; pausesStay keeps a pause that sits exactly at an insertion point.
       function edit(start, end, replacement, focusOffset, pausesStay = false,
                     { fragment = null, fragmentOffset = 0, typingKey = null, discardChordAtStart = false,
-                      discardRangeAnchors = false } = {}) {
+                      discardRangeAnchors = false, fastWord = null } = {}) {
         const delta = replacement.length - (end - start);
         const oldText = sheet.text, newText = oldText.slice(0, start) + replacement + oldText.slice(end);
         const remap = (map, isPause) => {
@@ -1493,9 +1536,10 @@
         sheet.pauses = pauses;
         sheet.extras = extras;
         sheet.text = newText;
-        pendingFocus = focusOffset;
+        if (fastWord) shiftWordPositions(fastWord, end, delta);
+        else pendingFocus = focusOffset;
         save(typingKey);
-        render();
+        if (!fastWord) render();
         return true;
       }
 
@@ -1659,9 +1703,22 @@
       const breakBefore = (position) => position >= 2 && sheet.text.slice(position - 2, position) === "\f\n";
 
       function wordField(text, start, line) {
-        const end = start + text.length;
+        let end = start + text.length;
         const entry = { kind: "word", start, end, line };
         const slot = lyricField(entry, text, `Lyric ${text}`);
+        entry.shift = (boundary, delta, changed) => {
+          if (entry === changed) {
+            end += delta;
+            text = sheet.text.slice(start, end);
+            entry.input.setAttribute("aria-label", `Lyric ${text}`);
+            entry.input.closest(".word").querySelector(".chord-input").setAttribute("aria-label", `Chord above ${text}`);
+          } else if (start >= boundary) {
+            start += delta;
+            end += delta;
+          }
+          entry.start = start;
+          entry.end = end;
+        };
         const removeWord = () => {
           const full = sheet.text;
           delete sheet.chords[start];
@@ -1692,7 +1749,14 @@
             edit(start, end, split, start + caretIn(value, caret, split), false, { typingKey: `lyric:${line}` });
           } else if (trimmed !== sheet.text.slice(start, end)) {
             const lead = value.length - value.trimStart().length;
-            edit(start, end, trimmed, start + Math.min(trimmed.length, Math.max(0, caret - lead)), false, { typingKey: `lyric:${line}` });
+            const lineStart = sheet.text.lastIndexOf("\n", start - 1) + 1;
+            const nextBreak = sheet.text.indexOf("\n", end);
+            const lineEnd = nextBreak < 0 ? sheet.text.length : nextBreak;
+            const nextLine = sheet.text.slice(lineStart, start) + trimmed + sheet.text.slice(end, lineEnd);
+            const fastWord = value === trimmed && !/[-|\s]/.test(text) && !/[-|\s]/.test(trimmed) &&
+              !isSectionCue(nextLine) && !labelPrefix(nextLine) && !isBarLine(nextLine) && !isTitle(nextLine) ? entry : null;
+            edit(start, end, trimmed, start + Math.min(trimmed.length, Math.max(0, caret - lead)), false,
+              { typingKey: `lyric:${line}`, fastWord });
           }
         };
         entry.enter = (caret) => {
@@ -1744,6 +1808,13 @@
       function tailField(lineStart, lineEnd, line, lineIndex, placeholder, virtual = false) {
         const entry = { kind: "tail", line: lineIndex, lineStart, lineEnd };
         const slot = lyricField(entry, "", "Add lyrics to this line");
+        entry.shift = (boundary, delta) => {
+          if (lineStart >= boundary) lineStart += delta;
+          if (lineEnd >= boundary) lineEnd += delta;
+          line = virtual ? "" : sheet.text.slice(lineStart, lineEnd);
+          entry.lineStart = lineStart;
+          entry.lineEnd = lineEnd;
+        };
         if (placeholder) entry.input.placeholder = "Click here and start typing lyrics";
         const separator = () => virtual ? "\n" : line.trim() && !/\s$/.test(line) ? " " : "";
         entry.input_ = () => {
@@ -1781,6 +1852,13 @@
         const entry = { kind: "line", line: lineIndex, lineStart, lineEnd };
         const richText = !!boldPrefix || (isBarLine(line) && timeSignatures().test(line));
         const slot = lyricField(entry, line, "Lyric line", boldPrefix, richText);
+        entry.shift = (boundary, delta) => {
+          if (lineStart >= boundary) lineStart += delta;
+          if (lineEnd >= boundary) lineEnd += delta;
+          line = sheet.text.slice(lineStart, lineEnd);
+          entry.lineStart = lineStart;
+          entry.lineEnd = lineEnd;
+        };
         if (richText) {
           const display = document.createElement("span");
           display.className = "formatted-display";
@@ -1817,6 +1895,16 @@
       function render() {
         document.title = sheetName();
         const songs = refreshSongLayouts();
+        // Keep the measured page layout until the next preview pass.
+        const previousGroups = [...lyrics.querySelectorAll(".lyrics")].map((group) => ({
+          pageStart: group.dataset.pageStart,
+          pageCount: group.dataset.pageCount,
+          left: group.style.left
+        }));
+        const previousBreaks = [...lyrics.querySelectorAll(".lyric-line.page-break")].map((row) =>
+          row.nextElementSibling?.classList.contains("page-break-extra"));
+        const lines = sheet.text.split("\n");
+        const preserveBreaks = previousBreaks.length === lines.filter((line) => line === "\f").length;
         lyrics.querySelectorAll(".editing-row").forEach((row) => row.classList.remove("editing-row"));
         lyrics.replaceChildren();
         const groups = songs.map((song, index) => {
@@ -1825,16 +1913,16 @@
           group.classList.toggle("single-column", song.columns === 1);
           group.dataset.songIndex = String(index);
           group.dataset.columns = String(song.columns);
-          group.dataset.pageStart = "0";
-          group.style.left = "0";
+          group.dataset.pageStart = previousGroups[index]?.pageStart ?? "0";
+          if (previousGroups[index]?.pageCount) group.dataset.pageCount = previousGroups[index].pageCount;
+          group.style.left = previousGroups[index]?.left || "0";
           lyrics.append(group);
           return group;
         });
         navigation = [];
         lyricInputs = [];
         let offset = 0;
-        let songIndex = 0;
-        const lines = sheet.text.split("\n");
+        let songIndex = 0, breakIndex = 0;
         lines.forEach((line, lineIndex) => {
           while (songIndex + 1 < songs.length && lineIndex >= songs[songIndex].endLine) songIndex++;
           const group = groups[songIndex];
@@ -1848,6 +1936,12 @@
             row.textContent = "Page break";
             if (lineIndex >= songs[songIndex].visibleEndLine) row.hidden = true;
             group.append(row);
+            if (preserveBreaks && previousBreaks[breakIndex] && !row.hidden) {
+              const extra = document.createElement("div");
+              extra.className = "page-break-extra";
+              group.append(extra);
+            }
+            breakIndex++;
             offset += 2;
             return;
           }
@@ -1886,8 +1980,9 @@
                 const entry = { kind: "word", line: lineIndex };
                 entry.element = word;
                 const slot = chordSlot(sheet.chords[position] || "", `Chord above ${part.text}`, (value) => {
-                  if (value) sheet.chords[position] = value;
-                  else delete sheet.chords[position];
+                  const at = Number(entry.element.dataset.position);
+                  if (value) sheet.chords[at] = value;
+                  else delete sheet.chords[at];
                 }, entry);
                 navigation.push(entry);
                 word.append(slot, wordField(part.text, position, lineIndex).slot);
@@ -2913,12 +3008,12 @@
           wraps.push(wrap);
         }
         // Print engines can reflow multicolumn content; preserve the editor's measured fragments instead.
-        for (const { row, rects } of measured.rows) {
+        for (const { row, rects, geometry: rowGeometry } of measured.rows) {
           if (!row.classList.contains("lyric-line") || row.classList.contains("page-break") ||
               row.classList.contains("virtual-line") || row.hidden) continue;
           let offset = 0;
           for (const rect of rects) {
-            const index = pageForRect(row, rect);
+            const index = pageForRect(row, rect, rowGeometry);
             if (index < metrics.count && rect.height) {
               const clip = document.createElement("div"), copy = row.cloneNode(true);
               clip.className = "print-row-clip";
@@ -2944,7 +3039,12 @@
         pages.replaceChildren(fragment);
       }
       window.addEventListener("beforeprint", () => {
-        if (lyrics.getBoundingClientRect().width) flushPreview();
+        if (!previewPending) return;
+        const sheetView = document.querySelector(".sheet");
+        const hidden = !lyrics.getBoundingClientRect().width;
+        if (hidden) sheetView.classList.add("print-measure");
+        try { flushPreview(); }
+        finally { if (hidden) sheetView.classList.remove("print-measure"); }
       });
       window.addEventListener("resize", schedulePreview);
     })();

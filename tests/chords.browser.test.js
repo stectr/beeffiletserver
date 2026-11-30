@@ -173,7 +173,8 @@ test("chord sheet browser behavior", { skip: !playwright && "Playwright is not i
     await detail.waitForTimeout(100);
     await detail.mouse.up();
     await detail.waitForFunction(() =>
-      JSON.parse(localStorage.getItem("worship-notes-sheet-v1")).songLayouts[1].columns === 1);
+      JSON.parse(localStorage.getItem("worship-notes-sheet-v1")).songLayouts[1].columns === 1 &&
+      document.querySelector('#songList .song-card[data-song="1"] [data-action="song-layout"]')?.textContent === "Single column");
     assert.equal(await songs.nth(1).locator('[data-action="song-layout"]').textContent(), "Single column");
     await songs.nth(1).getByRole("button", { name: "Single column" }).click();
     await detail.waitForFunction(() =>
@@ -270,6 +271,38 @@ test("chord sheet browser behavior", { skip: !playwright && "Playwright is not i
     await detail.locator("#pageList .page-card").waitFor();
     assert.equal(await detail.locator("#pageList .page-card").count(), 1);
     assert.equal(await detail.locator("#songList .song-card").count(), 0);
+  });
+
+  await t.test("page snapshots contain only their song, including fragmented lines", async (t) => {
+    for (const fragmented of [false, true]) {
+      const detail = await browser.newPage();
+      t.after(() => detail.close());
+      await detail.addInitScript((split) => {
+        const content = split ? `Verse ${Array.from({ length: 300 }, (_, i) => `word${i}`).join(" ")}` : "Alpha";
+        const text = `First (C)\n${content}\nSecond (G)\nBravo\nThird (D)\nCharlie`;
+        localStorage.setItem("worship-notes-sheet-v1", JSON.stringify({ text, chords: {}, pauses: {}, extras: {} }));
+      }, fragmented);
+      await detail.goto(`http://127.0.0.1:${server.address().port}/chords.html`);
+      await detail.waitForFunction(() => document.querySelectorAll("#songList .song-card").length === 3);
+      if (fragmented) {
+        assert.ok(await detail.locator('#lyrics [data-line="1"]').evaluate((row) => row.getClientRects().length > 1));
+      }
+      const groups = await detail.locator("#songList .song-card").evaluateAll((songs) =>
+        songs.map((song) => [...song.querySelectorAll(".page-thumbnail")].map((thumbnail) =>
+          [...thumbnail.querySelectorAll(".lyrics")].map((group) => group.dataset.songIndex))));
+      assert.deepEqual(groups, groups.map((pages, index) => pages.map(() => [String(index)])));
+      const secondPage = Number(await detail.locator("#songList .song-card").nth(1).locator(".page-card").first().getAttribute("data-page"));
+      await detail.locator("#paperStack > .paper-page").nth(secondPage)
+        .locator('.page-snapshot [data-line="3"] .word .lyric-input').click();
+      await detail.locator('#lyrics [data-line="3"] .word .lyric-input').fill("Bravely");
+      await detail.waitForFunction(() =>
+        JSON.parse(localStorage.getItem("worship-notes-sheet-v1")).text.includes("Bravely"));
+      await detail.waitForFunction(() => document.querySelector("#printPages")?.textContent.includes("Bravely"));
+      const printed = await detail.locator("#printPages .print-page").evaluateAll((pages) =>
+        pages.map((page) => page.textContent));
+      assert.ok(printed.some((text) => text.includes("Bravely")));
+      assert.ok(printed.some((text) => text.includes("Charlie")));
+    }
   });
 
   await t.test("previews fit and page controls reorder the sheet", async () => {
@@ -377,6 +410,31 @@ test("chord sheet browser behavior", { skip: !playwright && "Playwright is not i
     assert.ok((await tag.getAttribute("class")).includes("section-cue"));
     assert.equal(await tag.locator(".chord-input").count(), 0);
     assert.equal(await tag.locator(".lyric-input").inputValue(), "Tag");
+  });
+
+  await t.test("Refrain is a section heading with formatted notes", async (t) => {
+    const detail = await browser.newPage();
+    t.after(() => detail.close());
+    await detail.addInitScript(() => localStorage.setItem("worship-notes-sheet-v1", JSON.stringify({
+      text: "Song (C)\nRefrain\nRefrain 2: Quietly\nrefrain - Softly\nRefrainable lyric",
+      chords: {}, pauses: {}, extras: {}
+    })));
+    await detail.goto(`http://127.0.0.1:${server.address().port}/chords.html`);
+    const rows = detail.locator("#lyrics .lyric-line");
+    for (const index of [1, 2, 3]) {
+      assert.ok((await rows.nth(index).getAttribute("class")).includes("section-cue"));
+      assert.equal(await rows.nth(index).locator(".chord-input").count(), 0);
+    }
+    assert.ok(await rows.nth(4).locator(".chord-input").count() > 0);
+    for (const [index, prefix] of [[2, "Refrain 2:"], [3, "refrain -"]]) {
+      const display = rows.nth(index).locator(".formatted-display");
+      assert.equal(await display.locator("strong").textContent(), prefix);
+      assert.equal(await display.evaluate((element) => getComputedStyle(element).fontStyle), "italic");
+      assert.equal(await display.locator("strong").evaluate((element) => getComputedStyle(element).fontWeight), "700");
+    }
+    await detail.waitForFunction(() => document.querySelectorAll("#printPages .section-heading").length === 2);
+    assert.deepEqual(await detail.locator("#printPages .section-heading .formatted-display strong").evaluateAll((nodes) =>
+      nodes.map((node) => node.textContent)), ["Refrain 2:", "refrain -"]);
   });
 
   await t.test("line spacing is consistent while bar lines stay close to their headings", async (t) => {
@@ -634,6 +692,137 @@ test("chord sheet browser behavior", { skip: !playwright && "Playwright is not i
     await page.waitForFunction(() => [...document.querySelectorAll(".print-page .print-text")].some((text) => text.textContent === "Am"));
     await page.getByRole("button", { name: "Print / PDF" }).click();
     assert.ok(await page.evaluate(() => window.printSnapshots[0][0].includes("Bravely")));
+  });
+
+  await t.test("word typing preserves inputs and shifts later chord and lyric positions", async (t) => {
+    const detail = await browser.newPage();
+    t.after(() => detail.close());
+    await detail.addInitScript(() => {
+      const text = "First (C)\nAlpha beta\nIntro: Piano\nSecond (G)\nBravo";
+      localStorage.setItem("worship-notes-sheet-v1", JSON.stringify({
+        text,
+        chords: { [text.indexOf("Alpha")]: "C", [text.indexOf("beta")]: "G", [text.indexOf("Bravo")]: "D" },
+        pauses: { [text.indexOf("Alpha") + 5]: ["F"] },
+        extras: { [text.indexOf("\nIntro")]: ["Am"] }
+      }));
+    });
+    await detail.goto(`http://127.0.0.1:${server.address().port}/chords.html`);
+    const alpha = detail.locator('#lyrics [data-line="1"] .word .lyric-input').first();
+    await alpha.evaluate((input) => { window.originalWord = input; });
+    await alpha.fill("Alphabet");
+    assert.equal(await detail.evaluate(() => window.originalWord === document.querySelector('#lyrics [data-line="1"] .word .lyric-input')), true);
+    await detail.locator('#lyrics [data-line="1"] .word .chord-input').nth(1).fill("Em");
+    await detail.locator('#lyrics [data-line="1"] .pause-group').nth(1).locator(".chord-input").first().fill("A");
+    await detail.locator('#lyrics [data-line="1"] .extra-chord .chord-input').fill("Bm");
+    let saved = await detail.evaluate(() => JSON.parse(localStorage.getItem("worship-notes-sheet-v1")));
+    assert.equal(saved.text, "First (C)\nAlphabet beta\nIntro: Piano\nSecond (G)\nBravo");
+    assert.deepEqual(saved.chords, {
+      [saved.text.indexOf("Alphabet")]: "C", [saved.text.indexOf("beta")]: "Em", [saved.text.indexOf("Bravo")]: "D"
+    });
+    assert.deepEqual(saved.pauses, { [saved.text.indexOf("Alphabet") + 8]: ["A"] });
+    assert.deepEqual(saved.extras, { [saved.text.indexOf("\nIntro")]: ["Bm"] });
+    await alpha.fill("A");
+    saved = await detail.evaluate(() => JSON.parse(localStorage.getItem("worship-notes-sheet-v1")));
+    assert.equal(saved.chords[saved.text.indexOf("beta")], "Em");
+    assert.deepEqual(saved.pauses, { [saved.text.indexOf("A beta") + 1]: ["A"] });
+    assert.deepEqual(saved.extras, { [saved.text.indexOf("\nIntro")]: ["Bm"] });
+    await detail.locator('#lyrics [data-line="2"] .lyric-input').fill("Intro: Keys");
+    saved = await detail.evaluate(() => JSON.parse(localStorage.getItem("worship-notes-sheet-v1")));
+    assert.ok(saved.text.includes("Intro: Keys\nSecond (G)\nBravo"));
+    assert.equal(saved.chords[saved.text.indexOf("Bravo")], "D");
+    await detail.locator('#lyrics [data-line="4"] .word .lyric-input').fill("Verse");
+    assert.ok((await detail.locator('#lyrics [data-line="4"]').getAttribute("class")).includes("section-cue"));
+    assert.equal(await detail.locator('#lyrics [data-line="4"] .chord-input').count(), 0);
+  });
+
+  await t.test("structural edits keep songs positioned until previews are rebuilt", async (t) => {
+    const detail = await browser.newPage();
+    t.after(() => detail.close());
+    await detail.addInitScript(() => localStorage.setItem("worship-notes-sheet-v1", JSON.stringify({
+      text: "First (C)\nAlpha\nSecond (G)\nBravo", chords: {}, pauses: {}, extras: {}
+    })));
+    await detail.goto(`http://127.0.0.1:${server.address().port}/chords.html`);
+    await detail.waitForFunction(() => document.querySelectorAll("#songList .song-card").length === 2);
+    await detail.locator('#paperStack > .paper-page').nth(1)
+      .locator('.page-snapshot [data-line="3"] .word .lyric-input').click();
+    const positions = await detail.locator('#lyrics [data-line="3"] .word .lyric-input').evaluate((input) => {
+      const state = () => ({
+        groups: [...document.querySelectorAll("#lyrics > .lyrics")].map((group) => ({
+          left: group.style.left, pageStart: group.dataset.pageStart
+        })),
+        transform: document.querySelector("#lyrics").style.transform
+      });
+      const before = state();
+      input.value = "Bra-vo";
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      return { before, after: state() };
+    });
+    assert.notEqual(positions.before.groups[1].left, "0px");
+    assert.deepEqual(positions.after, positions.before);
+    await detail.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    assert.equal(await detail.locator('#lyrics [data-line="3"] .word').count(), 2);
+    assert.deepEqual(await detail.locator('.page-thumbnail').nth(1)
+      .locator('[data-line="3"] .word .lyric-size').allTextContents(), ["Bra-", "vo"]);
+  });
+
+  await t.test("structural edits keep manual page breaks in place during rebuild", async (t) => {
+    const detail = await browser.newPage();
+    t.after(() => detail.close());
+    await detail.addInitScript(() => localStorage.setItem("worship-notes-sheet-v1", JSON.stringify({
+      text: "Song (C)\nAlpha\n\f\nBravo", chords: {}, pauses: {}, extras: {}
+    })));
+    await detail.goto(`http://127.0.0.1:${server.address().port}/chords.html`);
+    await detail.waitForFunction(() => document.querySelectorAll(".page-card").length === 2);
+    await detail.locator('#paperStack > .paper-page').nth(1)
+      .locator('.page-snapshot [data-line="3"] .word .lyric-input').click();
+    const positions = await detail.locator('#lyrics [data-line="3"] .word .lyric-input').evaluate((input) => {
+      const before = input.getBoundingClientRect().left;
+      input.value = "Bra-vo";
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      return {
+        before,
+        after: document.querySelector('#lyrics [data-line="3"] .word .lyric-input').getBoundingClientRect().left
+      };
+    });
+    assert.ok(Math.abs(positions.after - positions.before) < 1, JSON.stringify(positions));
+  });
+
+  await t.test("clearing a song immediately after typing uses its current boundaries", async (t) => {
+    const detail = await browser.newPage();
+    t.after(() => detail.close());
+    await detail.addInitScript(() => localStorage.setItem("worship-notes-sheet-v1", JSON.stringify({
+      text: "First (C)\nAlpha\nSecond (G)\nBravo", chords: {}, pauses: {}, extras: {}
+    })));
+    await detail.goto(`http://127.0.0.1:${server.address().port}/chords.html`);
+    await detail.waitForFunction(() => document.querySelectorAll("#songList .song-card").length === 2);
+    detail.once("dialog", (dialog) => dialog.accept());
+    await detail.evaluate(() => {
+      const input = document.querySelector('#lyrics [data-line="1"] .word .lyric-input');
+      input.value = "Alphabet";
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      document.querySelector('#songList .song-card[data-song="1"] [data-action="song-clear"]').click();
+    });
+    assert.equal(await detail.evaluate(() => JSON.parse(localStorage.getItem("worship-notes-sheet-v1")).text),
+      "First (C)\nAlphabet\n");
+  });
+
+  await t.test("printing flushes pending typing even when print media hides the editor", async (t) => {
+    const detail = await browser.newPage();
+    t.after(() => detail.close());
+    await detail.addInitScript(() => localStorage.setItem("worship-notes-sheet-v1", JSON.stringify({
+      text: "Song (C)\nAlpha", chords: {}, pauses: {}, extras: {}
+    })));
+    await detail.goto(`http://127.0.0.1:${server.address().port}/chords.html`);
+    await detail.waitForFunction(() => document.querySelectorAll("#printPages .print-row-clip").length === 2);
+    await detail.emulateMedia({ media: "print" });
+    await detail.evaluate(() => {
+      const input = document.querySelector('#lyrics [data-line="1"] .word .lyric-input');
+      input.value = "Alphabet";
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      window.dispatchEvent(new Event("beforeprint"));
+    });
+    assert.ok((await detail.locator("#printPages").textContent()).includes("Alphabet"));
+    assert.equal(await detail.locator(".sheet").isVisible(), false);
   });
 
   await t.test("printing includes pending edits", async () => {
