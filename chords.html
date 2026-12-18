@@ -43,60 +43,67 @@
     html.unsupported-browser body { background: white; }
     html.unsupported-browser main { display: none; }
     html.unsupported-browser .browser-notice { display: grid; min-height: 100vh; place-content: center; padding: 24px; text-align: center; }
-    main { min-width: 848px; max-width: 1160px; margin: auto; padding: 24px 16px 48px; }
+    main { min-width: 848px; max-width: 1160px; margin: auto; padding: 20px 16px 48px; }
     button, input { font: inherit; color: inherit; background: white; }
     button { cursor: pointer; border: 1px solid #c9c9c4; border-radius: 6px; padding: .55em .85em; transition: background-color .15s, border-color .15s; }
     button:hover { background: #f1f1ef; border-color: #8b8b85; }
     button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid #333; outline-offset: 2px; }
-    .app-header { width: min(100%, 816px); margin: 0 auto 24px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
-    .brand h1 { margin: 0; font-size: 1.35rem; line-height: 1.2; letter-spacing: -.03em; }
+    .app-header { width: min(100%, 816px); margin: 0 auto 12px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+    .brand h1 { margin: 0; font-size: 1.15rem; line-height: 1.2; letter-spacing: -.03em; }
     .brand h1 span { color: #666660; font-size: .6em; font-weight: 400; letter-spacing: normal; }
-    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; margin: 0; }
-    .app-header button { padding: .4em .75em; border-color: transparent; border-radius: 999px; background: transparent; color: #666660; font-size: .85rem; font-weight: 500; }
-    .app-header button:hover { border-color: transparent; background: #0000000d; color: #1c1c1a; }
-    .app-header button#printSheet { color: #1c1c1a; font-weight: 600; }
-    .sheet, .print-pages, .page-thumbnail .paper-page { font: 11pt/1.3 Georgia, "Times New Roman", serif; }
-    .sheet-meta { width: min(100%, 816px); margin: 0 auto 14px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-    .save-status { flex: 1; min-width: 0; margin: 0; color: #666660; text-align: left; font: .84rem/1.45 Inter, system-ui, sans-serif; }
+    .actions { display: flex; align-items: center; gap: 5px; margin: 0; }
+    .app-header button { padding: .5em .7em; border: 1px solid #d5d5d0; border-radius: 7px; background: white; color: #30302d; font-size: .82rem; font-weight: 600; white-space: nowrap; }
+    .app-header button:hover { background: #ebebe8; }
+    .app-header .text-action { border-color: transparent; background: transparent; color: #575752; font-weight: 500; }
+    .app-header .text-action:hover { border-color: transparent; }
+    .app-header button#printSheet { border-color: #30302d; background: #30302d; color: white; }
+    .app-header button#printSheet:hover { background: #50504b; }
+    .sheet, .print-pages { font: 11pt/1.3 Georgia, "Times New Roman", serif; }
+    .save-status { margin: 4px 0 0; color: #666660; text-align: left; font: .75rem/1.4 Inter, system-ui, sans-serif; }
     .save-status.error { color: #8a1f1f; }
-    .help { width: min(100%, 816px); margin: 0 auto 14px; padding: 12px 18px; border: 1px solid #deded9; border-radius: 10px; background: white; color: #575752; font-size: .88rem; }
-    .help summary { cursor: pointer; color: #30302d; font-weight: 600; }
+    .help { width: min(100%, 816px); margin: 0 auto 12px; color: #575752; font-size: .8rem; }
+    .help[open] { padding: 12px 16px; border: 1px solid #deded9; border-radius: 9px; background: white; }
+    .help summary { width: fit-content; cursor: pointer; color: #666660; font-weight: 600; }
     .help ul { margin: 10px 0 0; padding-left: 1.4em; }
     .help li + li { margin-top: 5px; }
-    .sample-sheet { flex: 0 0 auto; margin: 0; color: #777771; font-size: .8rem; }
+    .sample-sheet { margin: 12px 0 0; color: #777771; font-size: .8rem; }
     .sample-sheet button { padding: 0; border: 0; border-radius: 0; background: transparent; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 2px; }
     .sample-sheet button:hover { border-color: transparent; background: transparent; color: #30302d; }
     code { padding: .1em .3em; border-radius: 3px; background: #ebebe8; font-size: .95em; }
     .sheet-layout { display: grid; grid-template-columns: minmax(0, 1fr) 816px minmax(0, 1fr); align-items: start; }
-    .page-sidebar { --sidebar-inset: clamp(16px, 8vh, 64px); grid-column: 3; grid-row: 1; position: sticky; top: max(var(--sidebar-inset), calc((100vh - var(--sidebar-height, 0px)) / 2)); width: 136px; max-height: calc(100vh - 2 * var(--sidebar-inset)); margin-left: 14px; overflow: auto; font: .85rem/1.4 Inter, system-ui, sans-serif; }
+    .page-sidebar { --sidebar-inset: clamp(16px, 8vh, 64px); grid-column: 1; grid-row: 1; position: sticky; top: max(var(--sidebar-inset), calc((100vh - var(--sidebar-height, 0px)) / 2)); width: 150px; max-height: calc(100vh - 2 * var(--sidebar-inset)); overflow: auto; font: .85rem/1.4 Inter, system-ui, sans-serif; }
+    .sidebar-header { margin: 0 0 8px; color: #666660; font-size: .8rem; font-weight: 600; }
     .page-sidebar .error { color: #8a1f1f; overflow-wrap: anywhere; }
-    .page-list { list-style: none; margin: 0; padding: 0; }
-    .song-controls h2 { margin: 0 0 8px; color: #666660; font-size: .8rem; font-weight: 600; }
-    .song-list { list-style: none; margin: 0; padding: 0; }
-    .song-card { margin: 0 0 16px; padding-bottom: 4px; border-bottom: 1px solid #deded9; }
-    .song-title { display: block; width: 100%; padding: 2px 0; border: 0; background: transparent; color: #30302d; font-size: .8rem; font-weight: 600; text-align: left; overflow-wrap: anywhere; }
+    .song-list { --song-half-gap: 5px; list-style: none; margin: 0; padding: 0; }
+    .song-card { position: relative; margin: 0; padding: 0 0 calc(var(--song-half-gap) + var(--song-half-gap)); }
+    .song-card:focus-within { z-index: 3; }
+    .song-card.drop-before::before, .song-card.drop-after::after { content: ""; position: absolute; z-index: 4; left: 0; right: 0; height: 2px; background: #2b6cb0; pointer-events: none; }
+    .song-card.drop-before::before { top: calc(-1px - var(--song-half-gap)); }
+    .song-card.drop-after::after { bottom: calc(var(--song-half-gap) - 1px); }
+    .song-stack { position: relative; isolation: isolate; margin: 0 var(--stack-offset, 0px) var(--stack-offset, 0px) 0; }
+    .song-sheet, .song-heading { border: 1px solid #d5d5d0; border-radius: 3px; background: #fff; box-shadow: 0 1px 3px #0001; }
+    .song-sheet { position: absolute; inset: 0; z-index: -1; transform: translate(var(--sheet-offset), var(--sheet-offset)); pointer-events: none; }
+    .song-heading { display: flex; align-items: flex-start; gap: 4px; min-height: 56px; padding: 6px; }
+    .song-heading:hover, .song-heading:focus-within { border-color: #aaa9a1; }
+    .song-title { display: block; flex: 1; min-width: 0; padding: 2px 0; border: 0; background: transparent; color: #30302d; font-size: .8rem; font-weight: 600; text-align: left; overflow-wrap: anywhere; }
     .song-title:hover { border-color: transparent; background: transparent; text-decoration: underline; }
-    .song-page-label { display: block; color: #777771; font-size: .72rem; }
-    .song-actions { display: flex; flex-wrap: wrap; gap: 2px; margin: 3px 0 10px; }
-    .song-actions button { padding: 2px 4px; border: 0; background: transparent; color: #666660; font-size: .72rem; text-align: left; }
+    .song-title[draggable="true"] { cursor: grab; }
+    .song-options { position: relative; flex: 0 0 auto; }
+    .song-options summary { padding: 0 5px; border-radius: 4px; color: #666660; font-size: 1rem; line-height: 1.2; cursor: pointer; list-style: none; }
+    .song-options summary::-webkit-details-marker { display: none; }
+    .song-options summary:hover { background: #e7e7e4; }
+    .song-actions { position: absolute; z-index: 2; top: 100%; right: 0; display: grid; gap: 1px; width: 145px; margin: 2px 0 0; padding: 5px; border: 1px solid #deded9; border-radius: 7px; background: white; box-shadow: 0 4px 12px #0002; }
+    .song-actions button { padding: 3px 5px; border: 0; background: transparent; color: #51514d; font-size: .72rem; text-align: left; }
     .song-actions button:hover { border-color: transparent; background: #e7e7e4; color: #1c1c1a; }
-    .page-card { margin: 0 0 14px; text-align: center; }
-    .page-card[draggable="true"] { cursor: grab; }
-    .page-card.drag-over .page-jump { outline: 2px solid #2b6cb0; outline-offset: 3px; }
-    .page-jump { display: block; width: fit-content; margin: auto; padding: 0; border: 0; border-radius: 0; background: white; box-shadow: 0 1px 5px #0002; }
-    .page-jump:hover { background: white; box-shadow: 0 2px 8px #0003; }
-    .page-thumbnail { width: 110px; height: 143px; overflow: hidden; pointer-events: none; }
-    .page-thumbnail .paper-page { transform: scale(.132); transform-origin: top left; text-align: start; box-shadow: none; outline: 0; content-visibility: auto; }
-    .page-thumbnail .page-snapshot { content-visibility: visible; }
-    .page-thumbnail .virtual-line { display: none; }
-    .page-thumbnail .lyric-line.page-break { visibility: hidden; }
-    .page-move { display: flex; justify-content: center; gap: 4px; margin-top: 3px; }
-    .page-move button { min-width: 28px; padding: 2px; border: 0; background: transparent; color: #777; }
-    .page-move button:hover { color: #1c1c1a; background: #e7e7e4; }
-    .page-move button:disabled { visibility: hidden; }
+    .song-actions button:disabled { color: #aaa; cursor: default; }
     .paper-stack { grid-column: 2; grid-row: 1; display: flex; min-width: 0; flex-direction: column; align-items: center; gap: 1.5em; user-select: none; }
     @media (min-width: 1160px) {
-      .page-sidebar { position: fixed; top: 50%; right: max(16px, calc((100vw - 1160px) / 2 + 16px)); margin-left: 0; transform: translateY(-50%); }
+      .page-sidebar { position: fixed; top: max(72px, var(--sidebar-inset)); left: 16px; width: max(150px, calc((100vw - 816px) / 2 - 32px)); max-height: calc(100vh - max(72px, var(--sidebar-inset)) - var(--sidebar-inset)); }
+    }
+    @media screen and (max-width: 1159px) {
+      main { min-width: 1008px; }
+      .app-header, .help { margin-left: 160px; margin-right: 0; }
+      .sheet-layout { grid-template-columns: 160px 816px; }
     }
     .import-dialog { width: min(400px, calc(100% - 32px)); padding: 24px; border: 0; border-radius: 14px; color: #1c1c1a; box-shadow: 0 12px 40px #0003; font: 14px/1.5 Inter, system-ui, sans-serif; }
     .import-dialog::backdrop { background: #0000004d; backdrop-filter: blur(2px); }
@@ -107,6 +114,10 @@
     .import-actions button:hover { border-color: transparent; background: #0000000d; color: #1c1c1a; }
     .import-actions button.primary { background: #1c1c1a; color: white; font-weight: 600; }
     .import-actions button.primary:hover { background: #3a3a37; color: white; }
+    .library-list { max-height: 40vh; overflow-y: auto; padding: 0; list-style: none; }
+    .library-list button { width: 100%; margin: 2px 0; text-align: left; }
+    .import-dialog .library-message { margin: 8px 0; color: #666660; }
+    .import-dialog .library-message.error { color: #8a1f1f; }
     .paper-page { width: 8.5in; height: 11in; padding: .5in; background: white; outline: 1px solid #deded9; box-shadow: 0 8px 26px #0000000c; }
     .page-slot { position: relative; width: 7.5in; height: 10in; }
     .lyrics-wrap { position: relative; width: calc(7.5in + .3in); height: 10in; margin: 0 -.15in; padding: 0 .15in; overflow: hidden; }
@@ -197,7 +208,7 @@
       @page { size: letter; margin: .5in; }
       body { background: white; }
       main { min-width: 0; max-width: none; margin: 0; padding: 0; }
-      .app-header, .sheet-meta, .sheet, .help { display: none; }
+      .app-header, .sheet, .help { display: none; }
       .sheet.print-measure { display: block; position: fixed; top: 0; left: -10000px; visibility: hidden; }
       .print-pages { position: static; width: 7.5in; content-visibility: visible; }
       .print-page { width: 7.5in; height: 1px; padding: 0; overflow: visible; }
@@ -215,14 +226,8 @@
       .lyric-line.virtual-line { display: none; }
     }
     @media screen and (max-width: 600px) {
-      main { min-width: 840px; padding: 18px 12px 36px; }
-      .app-header { align-items: flex-start; flex-direction: column; gap: 14px; margin-bottom: 18px; }
-      .app-header .actions { width: 100%; }
-      .app-header button { flex: 1; }
-      .save-status { text-align: left; }
-      .page-sidebar { width: 62px; margin-left: 8px; }
-      .page-thumbnail { width: 60px; height: 78px; }
-      .page-thumbnail .paper-page { transform: scale(.0735); }
+      main { min-width: 1000px; padding: 18px 12px 36px; }
+      .app-header { gap: 14px; }
     }
   </style>
 </head>
@@ -238,12 +243,14 @@
     <header class="app-header">
       <div class="brand">
         <h1>Chord Sheet Generator <span>v1.67</span></h1>
+        <p id="saveStatus" class="save-status" role="status" aria-live="polite"></p>
       </div>
       <div class="actions" aria-label="Sheet actions">
-        <button id="newSheet" type="button">Clear Sheet</button>
+        <button id="importSheet" class="text-action" type="button">Import Json</button>
+        <button id="exportSheet" class="text-action" type="button">Export Json</button>
+        <button id="newSheet" class="text-action" type="button">Clear Sheet</button>
+        <button id="restoreSong" type="button">Library</button>
         <button id="printSheet" type="button">Print / PDF</button>
-        <button id="exportSheet" type="button">Export Json</button>
-        <button id="importSheet" type="button">Import Json</button>
         <input id="importFile" type="file" accept=".chords.json,.worship.json,.json,application/json" hidden>
       </div>
     </header>
@@ -255,13 +262,10 @@
         <li><strong>Title and key:</strong> Add the key in parentheses, such as <code>Song title (G)</code>, for a compact bold italic title.</li>
         <li><strong>Sections:</strong> Lines starting with Verse, Chorus, Refrain, Bridge, Tag, Intro, Interlude, Repeat, or <code>(</code> are bold and have no chord slots.</li>
         <li><strong>Labels and instrumental lines:</strong> Start a line with a word and colon, such as <code>Instrumental:</code>, for a line without chord slots. The label is bold. For section headings, a colon or hyphen separates the bold heading from italic notes; bar notation stays upright and time signatures like <code>4/4</code> display as fractions.</li>
-        <li><strong>Pages and saving:</strong> Each detected song starts on a new page. Use its sidebar controls to switch between one and two columns or clear that song. Shift+Enter starts a new page; Backspace on an empty line after a page break removes it. Click a preview on the right to jump to a page; drag previews or use their arrows to rearrange pages. On a narrow or zoomed-in screen, scroll horizontally to reach the sidebar. Use Print or Ctrl/Cmd+P to print or save a PDF. Your sheet saves on this device; Export and Import share editable <code>.chords.json</code> files. Import can replace the sheet or add it on a new page.</li>
+        <li><strong>Pages and saving:</strong> Each detected song starts on a new page. Use the sidebar menu beside its title to switch columns, save, clear, or move it. Drag song titles to reorder songs, or click a title to jump to it. Library opens saved songs; anyone can view or save songs there. Shift+Enter starts a new page; Backspace on an empty line after a page break removes it. On a narrow or zoomed-in screen, scroll horizontally to reach the sheet. Use Print or Ctrl/Cmd+P to print or save a PDF. Your sheet saves on this device; Export and Import share editable <code>.chords.json</code> files. Import can replace the sheet or add it on a new page.</li>
       </ul>
-    </details>
-    <div class="sheet-meta">
-      <p id="saveStatus" class="save-status" role="status" aria-live="polite"></p>
       <p class="sample-sheet">Try an example: <button id="importSampleSheet" type="button">Import “It Is Well With My Soul (C)”</button></p>
-    </div>
+    </details>
     <article class="sheet" aria-label="Song sheet">
       <div class="sheet-layout">
         <div class="paper-stack" id="paperStack">
@@ -273,11 +277,10 @@
             </div>
           </div>
         </div>
-        <aside class="page-sidebar" id="pageSidebar" aria-label="Songs and page previews">
+        <aside class="page-sidebar" id="pageSidebar" aria-label="Song navigation">
+          <h2 class="sidebar-header">Songs</h2>
           <p class="error" id="pageError" role="alert" hidden></p>
-          <ol class="page-list" id="pageList"></ol>
           <section class="song-controls" aria-label="Song controls">
-            <h2>Songs &amp; pages</h2>
             <ol class="song-list" id="songList"></ol>
           </section>
         </aside>
@@ -294,6 +297,18 @@
         </div>
       </form>
     </dialog>
+    <dialog class="import-dialog" id="songLibrary" aria-labelledby="songLibraryTitle">
+      <h2 id="songLibraryTitle">Song library</h2>
+      <form id="songLibraryForm">
+        <p>Anyone can view and save songs in this library.</p>
+        <p id="songLibraryMessage" class="library-message" role="status" aria-live="polite"></p>
+        <div class="import-actions">
+          <button type="button" id="closeSongLibrary">Cancel</button>
+          <button type="submit" id="submitSongLibrary" class="primary">Retry</button>
+        </div>
+      </form>
+      <ul class="library-list" id="songLibraryList"></ul>
+    </dialog>
     <div class="print-pages" id="printPages" aria-hidden="true" inert></div>
   </main>
   <script>
@@ -308,7 +323,8 @@
       const keyLine = /\([A-G][#b]?m?\)/;
       let navigation = [];
       let lyricInputs = [];
-      let activePage = 0, previewPending = false, previewFrame = null, previewTimer = null, pendingFocus = null, pendingPageFocus = null;
+      let activePage = 0, previewPending = false, previewFrame = null, previewTimer = null, pendingFocus = null;
+      let pendingSongFocus = null;
       let hoverPosition = null, fallbackHoverRow = null;
       const isSectionCue = (line) => /^\s*(?:(?:verse|chorus|refrain|bridge|tag|intro|interlude|repeat)(?=$|[\W\d_])|\()/i.test(line);
       const isIntro = (line) => /^\s*intro\s*(?::|-)/i.test(line);
@@ -755,17 +771,22 @@
           if (index !== activePage) snapshotFor(page.querySelector(".page-slot"), index, metrics.step, rows);
         }
         updateFallbackHover();
-        updatePageList(rows, metrics.step, metrics.songs);
+        updateSidebar(metrics.songs);
         updatePrintPages(metrics, rows);
       }
 
-      let sidebarPointerActive = false, sidebarDragging = false;
+      let sidebarPointerActive = false, sidebarDragging = false, sidebarRefreshNeeded = false;
       $("pageSidebar").addEventListener("pointerdown", () => { sidebarPointerActive = true; });
       $("pageSidebar").addEventListener("dragstart", () => { sidebarDragging = true; });
+      document.addEventListener("pointerdown", (event) => {
+        for (const options of document.querySelectorAll(".song-options[open]")) {
+          if (!options.contains(event.target)) options.open = false;
+        }
+      });
       const releaseSidebarPointer = () => {
         if (!sidebarPointerActive) return;
         sidebarPointerActive = false;
-        schedulePreview();
+        if (sidebarRefreshNeeded) schedulePreview();
       };
       for (const type of ["pointerup", "pointercancel"]) {
         window.addEventListener(type, () => {
@@ -779,97 +800,33 @@
         });
       }
 
-      function updatePageList(rows, step, songs) {
-        if (sidebarPointerActive) return;
+      function updateSidebar(songs) {
+        if (sidebarPointerActive) {
+          sidebarRefreshNeeded = true;
+          return;
+        }
+        sidebarRefreshNeeded = false;
         const sidebar = $("pageSidebar");
-        const stack = $("paperStack"), scrollTop = sidebar.scrollTop;
-        const current = document.activeElement?.closest?.(".page-card");
+        const scrollTop = sidebar.scrollTop;
         const currentSong = document.activeElement?.closest?.(".song-card");
-        const focus = pendingPageFocus || (current && sidebar.contains(current) ?
-          { index: Number(current.dataset.page), action: document.activeElement.dataset.action } : null);
-        const songFocus = !focus && currentSong && sidebar.contains(currentSong) ?
-          { index: Number(currentSong.dataset.song), action: document.activeElement.dataset.action } : null;
-        pendingPageFocus = null;
-        const pageItems = [...stack.children].map((page, index) => {
-          const item = document.createElement("li");
-          item.className = "page-card";
-          item.dataset.page = String(index);
-          item.draggable = stack.children.length > 1;
-          const jump = document.createElement("button");
-          jump.type = "button";
-          jump.className = "page-jump";
-          jump.dataset.action = "jump";
-          jump.setAttribute("aria-label", `Go to page ${index + 1}`);
-          jump.title = `Page ${index + 1}`;
-          jump.addEventListener("click", () => page.scrollIntoView({ block: "start" }));
-          const preview = document.createElement("div");
-          preview.className = "page-thumbnail";
-          preview.setAttribute("aria-hidden", "true");
-          let copy;
-          if (index === activePage) {
-            copy = page.cloneNode(false);
-            const slot = page.querySelector(".page-slot").cloneNode(false);
-            slot.append(makeSnapshot(index, step, rows));
-            copy.append(slot);
-          } else {
-            copy = page.cloneNode(true);
-          }
-          copy.setAttribute("inert", "");
-          copy.querySelectorAll("[id]").forEach((element) => element.removeAttribute("id"));
-          preview.append(copy);
-          jump.append(preview);
-          const controls = document.createElement("div");
-          controls.className = "page-move";
-          for (const [direction, label, symbol] of stack.children.length > 1 ?
-            [[-1, "up", "\u2191"], [1, "down", "\u2193"]] : []) {
-            const button = document.createElement("button");
-            button.type = "button";
-            button.textContent = symbol;
-            button.dataset.action = label;
-            button.setAttribute("aria-label", `Move page ${index + 1} ${label}`);
-            button.disabled = index + direction < 0 || index + direction >= stack.children.length;
-            button.addEventListener("click", () => movePage(index, index + direction, label));
-            controls.append(button);
-          }
-          item.addEventListener("dragstart", (event) => {
-            event.dataTransfer.setData("text/x-chord-sheet-page", String(index));
-            event.dataTransfer.effectAllowed = "move";
-          });
-          item.addEventListener("dragover", (event) => {
-            if (!event.dataTransfer.types.includes("text/x-chord-sheet-page")) return;
-            event.preventDefault();
-            event.dataTransfer.dropEffect = "move";
-            item.classList.add("drag-over");
-          });
-          item.addEventListener("dragleave", () => item.classList.remove("drag-over"));
-          item.addEventListener("drop", (event) => {
-            event.preventDefault();
-            item.classList.remove("drag-over");
-            const source = event.dataTransfer.getData("text/x-chord-sheet-page");
-            if (/^\d+$/.test(source)) movePage(Number(source), index, "jump");
-          });
-          item.append(jump, controls);
-          return item;
-        });
-        updateSongList(songs, pageItems);
+        const songFocus = pendingSongFocus || (currentSong && sidebar.contains(currentSong) ?
+          { index: Number(currentSong.dataset.song), action: document.activeElement.dataset.action } : null);
+        pendingSongFocus = null;
+        updateSongList(songs);
         positionSidebar();
         if (scrollTop) sidebar.scrollTop = scrollTop;
-        if (focus) {
-          const item = sidebar.querySelector(`.page-card[data-page="${focus.index}"]`);
-          const button = item?.querySelector(`[data-action="${focus.action}"]:not(:disabled)`) ||
-            item?.querySelector(".page-jump");
-          button?.focus({ preventScroll: true });
-        } else if (songFocus?.action && songFocus.action !== "song-clear") {
+        if (songFocus?.action && songFocus.action !== "song-clear") {
           sidebar.querySelector(`.song-card[data-song="${songFocus.index}"] [data-action="${songFocus.action}"]`)
             ?.focus({ preventScroll: true });
         }
       }
 
-      function updateSongList(songs, pageItems) {
+      function updateSongList(songs) {
         const list = $("songList"), section = list.closest(".song-controls");
+        const openOptions = new Set([...list.querySelectorAll(".song-options[open]")].map((options) =>
+          options.closest(".song-card").dataset.song));
         const visibleSongs = songs.filter((song) => song.hasContent);
         const groups = document.createDocumentFragment();
-        $("pageList").replaceChildren(...(visibleSongs.length ? [] : pageItems));
         section.hidden = !visibleSongs.length;
         visibleSongs.forEach((song) => {
           const item = document.createElement("li");
@@ -881,16 +838,71 @@
           title.dataset.action = "song-jump";
           title.textContent = song.label;
           title.setAttribute("aria-label", `Go to ${song.label}`);
+          title.draggable = visibleSongs.length > 1;
+          if (title.draggable) title.title = "Drag to reorder songs; click to jump";
           title.addEventListener("click", () => {
             $("paperStack").children[song.startPage]?.scrollIntoView({ block: "start" });
           });
-          const pages = document.createElement("span");
-          pages.className = "song-page-label";
-          const lastPage = song.startPage + song.pageCount;
-          pages.textContent = song.pageCount > 1 ?
-            `Pages ${song.startPage + 1}-${lastPage}` : `Page ${song.startPage + 1}`;
+          title.addEventListener("dragstart", (event) => {
+            event.dataTransfer.setData("text/x-chord-sheet-song", String(song.index));
+            event.dataTransfer.effectAllowed = "move";
+          });
+          const clearDropIndicator = () => item.classList.remove("drop-before", "drop-after");
+          title.addEventListener("dragend", () => {
+            list.querySelectorAll(".drop-before, .drop-after").forEach((target) =>
+              target.classList.remove("drop-before", "drop-after"));
+          });
+          const dropAfter = (event) => {
+            const rect = item.getBoundingClientRect();
+            return event.clientY >= rect.top + rect.height / 2;
+          };
+          item.addEventListener("dragover", (event) => {
+            if (!event.dataTransfer.types.includes("text/x-chord-sheet-song")) return;
+            event.preventDefault();
+            event.dataTransfer.dropEffect = "move";
+            clearDropIndicator();
+            item.classList.add(dropAfter(event) ? "drop-after" : "drop-before");
+          });
+          item.addEventListener("dragleave", (event) => {
+            if (!item.contains(event.relatedTarget)) clearDropIndicator();
+          });
+          item.addEventListener("drop", (event) => {
+            if (!event.dataTransfer.types.includes("text/x-chord-sheet-song")) return;
+            event.preventDefault();
+            const after = dropAfter(event);
+            clearDropIndicator();
+            const source = event.dataTransfer.getData("text/x-chord-sheet-song");
+            if (/^\d+$/.test(source)) {
+              const from = Number(source), insertion = song.index + Number(after);
+              moveSong(from, insertion - Number(from < insertion));
+            }
+          });
           const actions = document.createElement("div");
           actions.className = "song-actions";
+          const options = document.createElement("details");
+          options.className = "song-options";
+          options.open = openOptions.has(String(song.index));
+          options.addEventListener("toggle", () => { if (options.isConnected) positionSidebar(); });
+          const optionsLabel = document.createElement("summary");
+          optionsLabel.dataset.action = "song-options";
+          optionsLabel.textContent = "\u22ef";
+          optionsLabel.setAttribute("aria-label", `Options for ${song.label}`);
+          const editSong = document.createElement("button");
+          editSong.type = "button";
+          editSong.dataset.action = "song-edit";
+          editSong.textContent = "Edit song";
+          editSong.setAttribute("aria-label", `Edit ${song.label}`);
+          editSong.addEventListener("click", () => {
+            const metrics = pageMetrics(), current = metrics.songs[song.index];
+            if (!current) return;
+            const lines = sheet.text.split("\n");
+            const offset = current.titleLine < 0 ? current.startOffset :
+              lines.slice(0, current.titleLine).reduce((sum, line) => sum + line.length + 1, 0);
+            options.open = false;
+            activatePage(current.startPage, metrics.step, false);
+            $("paperStack").children[current.startPage]?.scrollIntoView({ block: "start" });
+            focusOffset(offset);
+          });
           const layout = document.createElement("button");
           layout.type = "button";
           layout.dataset.action = "song-layout";
@@ -919,11 +931,45 @@
                    (start === 2 || sheet.text[start - 3] === "\n")) start -= 2;
             edit(start, current.endOffset, "", null, false, { discardRangeAnchors: true });
           });
-          actions.append(layout, clear);
-          const pageList = document.createElement("ol");
-          pageList.className = "page-list";
-          pageList.append(...pageItems.slice(song.startPage, song.startPage + song.pageCount));
-          item.append(title, pages, actions, pageList);
+          const saveSong = document.createElement("button");
+          saveSong.type = "button";
+          saveSong.dataset.action = "song-save";
+          saveSong.textContent = "Save to server";
+          saveSong.setAttribute("aria-label", `Save ${song.label} to server`);
+          saveSong.addEventListener("click", () => {
+            const current = refreshSongLayouts()[song.index];
+            if (current) openSongLibrary(current);
+          });
+          actions.append(editSong, layout, saveSong);
+          for (const [direction, label] of [[-1, "up"], [1, "down"]]) {
+            const move = document.createElement("button");
+            move.type = "button";
+            move.dataset.action = `song-move-${label}`;
+            move.textContent = `Move ${label}`;
+            move.setAttribute("aria-label", `Move ${song.label} ${label}`);
+            move.disabled = song.index + direction < 0 || song.index + direction >= songs.length;
+            move.addEventListener("click", () => moveSong(song.index, song.index + direction));
+            actions.append(move);
+          }
+          actions.append(clear);
+          options.append(optionsLabel, actions);
+          const heading = document.createElement("div");
+          heading.className = "song-heading";
+          heading.append(title, options);
+          const stack = document.createElement("div");
+          stack.className = "song-stack";
+          const extraPages = Math.max(0, song.pageCount - 1);
+          const step = extraPages ? Math.min(3, 8 / extraPages) : 0;
+          stack.style.setProperty("--stack-offset", `${extraPages * step}px`);
+          for (let index = extraPages; index > 0; index--) {
+            const layer = document.createElement("span");
+            layer.className = "song-sheet";
+            layer.setAttribute("aria-hidden", "true");
+            layer.style.setProperty("--sheet-offset", `${index * step}px`);
+            stack.append(layer);
+          }
+          stack.append(heading);
+          item.append(stack);
           groups.append(item);
         });
         list.replaceChildren(groups);
@@ -945,51 +991,50 @@
       }
       window.addEventListener("scroll", () => positionSidebar(false), { passive: true });
 
-      function movePage(from, to, action) {
+      function moveSong(from, to) {
         $("pageError").hidden = true;
-        positionSidebar();
         try {
-          spaceChords();
-          layoutColumns();
-          const metrics = pageMetrics(), count = metrics.count;
-          if (from === to || from < 0 || to < 0 || from >= count || to >= count) return;
+          const songs = refreshSongLayouts();
+          if (from === to || from < 0 || to < 0 || from >= songs.length || to >= songs.length) return;
+          if (!songs[0].title && (from === 0 || to === 0)) {
+            throw new Error("Add a title with a key to the untitled song before moving it.");
+          }
           const lines = sheet.text.split("\n");
-          const rows = new Map([...lyrics.querySelectorAll(".lyric-line:not(.virtual-line)")]
-            .map((row) => [Number(row.dataset.line), row]));
-          const pages = Array.from({ length: count }, () => []);
-          const sourceLines = [];
           let offset = 0;
-          lines.forEach((text, index) => {
-            const row = rows.get(index);
-            if (!row) throw new Error("Could not locate a page line.");
-            const pageNumbers = [...row.getClientRects()].map((rect) => pageForRect(row, rect));
-            if (new Set(pageNumbers).size > 1) {
-              throw new Error("A line spans multiple pages. Split it before rearranging pages.");
-            }
-            const page = Math.min(pageNumbers[0] ?? 0, count - 1);
+          const sourceLines = lines.map((text) => {
             const part = { text, start: offset, end: offset + text.length, target: null };
-            sourceLines.push(part);
-            if (text !== "\f") pages[page].push(part);
             offset += text.length + 1;
+            return part;
           });
-          const [moved] = pages.splice(from, 1);
-          pages.splice(to, 0, moved);
-          const output = [];
+          const groups = songs.map((song) => sourceLines.slice(song.startLine, song.endLine));
+          const boundaries = groups.slice(0, -1).map((parts) => {
+            const breaks = [];
+            while (parts.at(-1)?.text === "\f") {
+              const part = parts.pop();
+              if ([sheet.chords, sheet.pauses, sheet.extras].some((map) =>
+                Object.keys(map).some((position) => Number(position) >= part.start && Number(position) <= part.end))) {
+                throw new Error("Cannot move songs while a chord is attached to a page break.");
+              }
+              breaks.unshift(part);
+            }
+            return breaks;
+          });
+          const [moved] = groups.splice(from, 1);
+          groups.splice(to, 0, moved);
+          const [movedSong] = songs.splice(from, 1);
+          songs.splice(to, 0, movedSong);
+          const ordered = groups.flatMap((parts, index) => index ? [...boundaries[index - 1], ...parts] : parts);
           let length = 0;
-          const addLine = (line) => {
-            if (output.length) length++;
-            output.push(line);
-            length += line.length;
-          };
-          pages.forEach((parts, index) => {
-            if (index) addLine("\f");
-            parts.forEach((part) => {
-              part.target = length + (output.length ? 1 : 0);
-              addLine(part.text);
-            });
-            if (!parts.length && index === pages.length - 1) addLine("");
-          });
-          const text = output.join("\n");
+          for (const [index, part] of ordered.entries()) {
+            if (index) length++;
+            part.target = length;
+            length += part.text.length;
+          }
+          const text = ordered.map((part) => part.text).join("\n");
+          const sections = songSections(text);
+          if (sections.length !== songs.length || sections.some((section, index) => section.title !== songs[index].title)) {
+            throw new Error("Could not preserve the song boundaries while rearranging.");
+          }
           const remap = (map) => {
             const result = {};
             for (const [position, value] of Object.entries(map)) {
@@ -1004,25 +1049,27 @@
                 else high = mid - 1;
               }
               const part = sourceLines[low];
-              if (part.target === null || at > part.end) throw new Error("A chord is attached to a page break.");
+              if (part.target === null || at > part.end) throw new Error("Could not move a chord position.");
               const target = part.target + at - part.start;
               if (Object.hasOwn(result, target)) throw new Error("Chord positions overlap.");
               result[target] = value;
             }
             return result;
           };
-          const next = {
+          sheet = {
             text, chords: remap(sheet.chords), pauses: remap(sheet.pauses), extras: remap(sheet.extras),
-            columns: sheet.columns, songLayouts: sheet.songLayouts
+            columns: sheet.columns,
+            songLayouts: sections.map((section, index) => ({
+              title: section.title, occurrence: section.occurrence, columns: songs[index].columns
+            }))
           };
-          sheet = next;
           pendingFocus = null;
-          pendingPageFocus = { index: to, action };
+          pendingSongFocus = { index: to, action: "song-jump" };
           clearRange();
           save();
           render();
         } catch (error) {
-          console.error("Could not rearrange pages:", error);
+          console.error("Could not rearrange songs:", error);
           status.className = "save-status error";
           status.textContent = error.message;
           $("pageError").textContent = error.message;
@@ -1030,7 +1077,6 @@
           positionSidebar();
         }
       }
-
 
       function updateFallbackHover() {
         fallbackHoverRow?.classList.remove("hover-row");
@@ -2919,6 +2965,122 @@
         save();
         render();
         if (!status.classList.contains("error")) status.textContent = "Sheet imported and saved on this device";
+      }
+
+      const libraryDialog = $("songLibrary");
+      let songToSave = null, libraryRequest = null;
+      function extractSong(song) {
+        const start = song.startOffset;
+        let end = song.endOffset;
+        const maps = [sheet.chords, sheet.pauses, sheet.extras];
+        while (end >= start + 2 && sheet.text.slice(end - 2, end) === "\f\n" &&
+               !maps.some((map) => Object.keys(map).some((position) => Number(position) >= end - 2 && Number(position) < end))) {
+          end -= 2;
+        }
+        const extract = (map) => Object.fromEntries(Object.entries(map)
+          .filter(([position]) => Number(position) >= start &&
+            (Number(position) < end || (end === sheet.text.length && Number(position) === end)))
+          .map(([position, value]) => [Number(position) - start, value]));
+        return {
+          text: sheet.text.slice(start, end),
+          chords: extract(sheet.chords), pauses: extract(sheet.pauses), extras: extract(sheet.extras),
+          columns: song.columns,
+          songLayouts: [{ title: song.title, occurrence: 0, columns: song.columns }]
+        };
+      }
+
+      function openSongLibrary(song = null) {
+        songToSave = song ? { name: song.label.slice(0, 200), data: extractSong(song) } : null;
+        $("songLibraryTitle").textContent = song ? `Save ${song.label}` : "Song library";
+        $("submitSongLibrary").textContent = song ? "Save song" : "Retry";
+        $("submitSongLibrary").hidden = !song;
+        $("submitSongLibrary").disabled = false;
+        $("closeSongLibrary").disabled = false;
+        $("closeSongLibrary").textContent = song ? "Cancel" : "Close";
+        $("songLibraryMessage").textContent = "";
+        $("songLibraryMessage").classList.remove("error");
+        $("songLibraryList").replaceChildren();
+        libraryDialog.showModal();
+        (song ? $("submitSongLibrary") : $("closeSongLibrary")).focus();
+        if (!song) requestSongLibrary();
+      }
+      $("restoreSong").addEventListener("click", () => openSongLibrary());
+      $("closeSongLibrary").addEventListener("click", () => libraryDialog.close());
+      libraryDialog.addEventListener("cancel", (event) => { if (libraryRequest && songToSave) event.preventDefault(); });
+      libraryDialog.addEventListener("close", () => {
+        libraryRequest?.abort();
+        libraryRequest = null;
+        $("songLibraryList").replaceChildren();
+        songToSave = null;
+      });
+      $("songLibraryForm").addEventListener("submit", (event) => {
+        event.preventDefault();
+        requestSongLibrary();
+      });
+      async function requestSongLibrary() {
+        if (libraryRequest) return;
+        const submit = $("submitSongLibrary"), cancel = $("closeSongLibrary"), message = $("songLibraryMessage");
+        const saving = songToSave, controller = new AbortController();
+        libraryRequest = controller;
+        submit.disabled = true;
+        cancel.disabled = !!saving;
+        message.classList.remove("error");
+        message.textContent = saving ? "" : "Loading songs…";
+        try {
+          const response = await fetch("/api/chords/songs", {
+            method: saving ? "POST" : "GET",
+            headers: saving ? { "Content-Type": "application/json" } : {},
+            signal: controller.signal,
+            ...(saving ? { body: JSON.stringify(saving) } : {})
+          });
+          if (!response.ok) {
+            const result = response.headers.get("content-type")?.includes("application/json") ? await response.json() : null;
+            throw new Error(result?.error || `Server error (HTTP ${response.status}).`);
+          }
+          const result = await response.json();
+          if (saving) {
+            const name = saving.name;
+            libraryDialog.close();
+            status.className = "save-status";
+            status.textContent = `${name} saved to the server`;
+          } else {
+            const list = $("songLibraryList");
+            list.replaceChildren();
+            message.textContent = result.songs.length ? "" : "No songs saved yet.";
+            submit.hidden = true;
+            for (const song of result.songs) {
+              const item = document.createElement("li"), button = document.createElement("button");
+              button.type = "button";
+              button.textContent = `${song.name} — ${new Date(song.savedAt).toLocaleString()}`;
+              button.addEventListener("click", async () => {
+                try {
+                  const imported = parseSheetData(song.data);
+                  libraryDialog.close();
+                  await importSheetData(imported);
+                } catch (error) {
+                  console.error("Could not restore song:", error);
+                  status.className = "save-status error";
+                  status.textContent = `Could not restore song: ${error.message}`;
+                  if (libraryDialog.open) message.textContent = status.textContent;
+                }
+              });
+              item.append(button);
+              list.append(item);
+            }
+          }
+        } catch (error) {
+          if (controller.signal.aborted) return;
+          console.error("Song library request failed:", error);
+          message.textContent = `Could not access song library: ${error.message}`;
+          message.classList.add("error");
+          if (!saving) submit.hidden = false;
+        } finally {
+          if (libraryRequest === controller) {
+            libraryRequest = null;
+            submit.disabled = false;
+            cancel.disabled = false;
+          }
+        }
       }
 
       try {

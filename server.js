@@ -1,12 +1,16 @@
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
+const { createSongLibrary } = require("./song-library");
 const ICON = fs.readFileSync(__dirname + "/icon2.png");
 
 const PORT = process.env.PORT || 3000;
 const SRC = "https://www.truthforlife.org/daily/";
 const LEADERBOARD_FILE = path.join(__dirname, "tetris-leaderboard.json");
 const LEADERBOARD_LIMIT = 10;
+const handleSongs = createSongLibrary({
+  filename: process.env.CHORDS_LIBRARY_DB || path.join(__dirname, "chords-library.sqlite"),
+});
 const cache = new Map(); // date -> {at, data}
 const TTL = 30 * 60 * 1000;
 let leaderboard = [];
@@ -38,17 +42,19 @@ function sendJson(res, status, data) {
 }
 
 async function readJsonBody(req, maxBytes = 4096) {
-  let body = "";
+  const chunks = [];
+  let bytes = 0;
   for await (const chunk of req) {
-    body += chunk;
-    if (Buffer.byteLength(body) > maxBytes) {
+    bytes += chunk.length;
+    if (bytes > maxBytes) {
       const error = new Error("Request body is too large");
       error.statusCode = 413;
       throw error;
     }
+    chunks.push(chunk);
   }
   try {
-    return JSON.parse(body);
+    return JSON.parse(Buffer.concat(chunks).toString("utf8"));
   } catch {
     const error = new Error("Request body must be valid JSON");
     error.statusCode = 400;
@@ -390,6 +396,15 @@ function page(d, main) {
 if (require.main === module) http
   .createServer(async (req, res) => {
     const u = new URL(req.url, "http://x");
+    if (u.pathname === "/api/chords/songs") {
+      try {
+        return await handleSongs(req, res, sendJson, readJsonBody);
+      } catch (error) {
+        const status = Number.isInteger(error.statusCode) ? error.statusCode : 500;
+        if (status >= 500) console.error("Song library request failed:", error);
+        return sendJson(res, status, { error: status >= 500 ? "Song library is temporarily unavailable." : error.message });
+      }
+    }
     if (u.pathname === "/api/tetris/leaderboard") {
       try {
         await leaderboardReady;

@@ -25,14 +25,16 @@ This repository contains four sites:
 
 ### Pages and saving
 
-- Sheets are saved in browser local storage on the current device and hostname, not on the server or across devices. A new sheet replaces the saved sheet; print or save a PDF before clearing browser data.
+- Sheets are automatically saved in browser local storage on the current device and hostname. A new sheet replaces the saved sheet; export or print before clearing browser data.
+- Each song's **Save to server** action saves that song, its chords, pauses, extra chords, and column layout to a shared public library. **Library** lists saved copies and can replace the sheet or add the chosen song on a new page. Each save creates a new copy. Anyone can view and save songs; the server must be configured as described below.
 - Export downloads an editable, versioned `.chords.json` file named from the title(s), stopping at each recognized key, e.g. `Desert Song (G)`. Import also accepts older `.worship.json` exports with lyrics and chord placements. With existing content, choose Replace, Add to sheet on a new page, or Cancel. Imports can be undone.
-- The save status and an “Import ‘It Is Well With My Soul (C)’” sample action appear below the formatting and page tips. The sample action asks whether to replace the current sheet, add it on a new page, or cancel.
-- The sidebar groups each song's controls and page previews together and scrolls independently when needed. Previews refresh shortly after typing; edits save immediately. Click a preview to jump to it, or drag previews or use their arrows to rearrange pages. Reordering adds page breaks to keep pages together and can be undone. Split a line that spans pages before rearranging. Backspace on an empty line after a page break removes it.
-- The sheet remains full-sized on narrow or zoomed-in screens; scroll horizontally to reach the sidebar. To move a sheet from the former worship hostname, export it there and import it on the new hostname; the old hostname may need to be restored temporarily.
+- The save status appears under the title. Import, export, Clear Sheet, Library, and Print / PDF are in the toolbar. Open Formatting and page tips to find the “Import ‘It Is Well With My Soul (C)’” example, which asks whether to replace the current sheet, add it on a new page, or cancel.
+- The left sidebar lists songs as stacks of pages and scrolls independently when needed. Click a song title to jump to it. Use the three-dot menu to edit, change columns, save, clear, or move a song; drag song titles and drop at the insertion line to reorder them. Add a title with a key before moving an untitled song. Song moves can be undone and retain chords, layouts, and page breaks.
+- Backspace on an empty line after a page break removes it. Edits save immediately.
+- The sheet remains full-sized on narrow or zoomed-in screens; scroll horizontally to reach the sheet. To move a sheet from the former worship hostname, export it there and import it on the new hostname; the old hostname may need to be restored temporarily.
 - Use only lyrics you have permission to reproduce.
 
-Browser regression tests run with `node --test tests/chords.browser.test.js` when Playwright and its Chromium browser are installed; otherwise they are skipped.
+Run `node --test tests/chords-library.test.js tests/chords.browser.test.js` for library and browser regression tests. Browser tests require Playwright and its Chromium browser.
 
 ### Hosting
 
@@ -44,6 +46,14 @@ server {
     server_name chords.beeffilet.com;
 
     root /home/ubuntu/beeffiletserver;
+
+    location ^~ /api/chords/ {
+        proxy_pass http://127.0.0.1:3000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
 
     location = / {
         try_files /chords.html =404;
@@ -59,7 +69,9 @@ server {
 }
 ```
 
-Test and reload Nginx as described below. This host currently serves HTTP at the origin; configure an origin certificate and HTTPS before using Cloudflare Full (strict) or direct HTTPS. Nginx serves the HTML directly, so edits do not require a Node restart.
+Add the API location to the existing chords host on this server, then test and reload Nginx as described below. Nginx serves the HTML directly, but API changes require restarting the Node service.
+
+The shared library requires Node.js 22.13 or newer (its built-in SQLite module). There is no password: anyone with access to the site can read and add songs. Configure HTTPS for the site, including between Cloudflare and the origin. Keep the SQLite database (`chords-library.sqlite`, or the path in `CHORDS_LIBRARY_DB`) outside publicly served paths or ensure Nginx denies direct access to it. Its contents are not encrypted at rest; restrict server access and back up the database securely. The default database is excluded from Git.
 
 ## Root domain: beeffilet.com
 
@@ -118,7 +130,7 @@ The API location must be checked before the static-file locations so `/api/tetri
 
 The Node.js app fetches Alistair Begg's daily devotional and Further Reading passage from [Truth For Life](https://www.truthforlife.org/daily/?tab=alistair_begg_devotional), preserving paragraph and scripture-line formatting; Further Reading is collapsible and closed by default. `server.js` parses the source, caches each day's devotional in memory for 30 minutes, renders the HTML, and serves the Tetris leaderboard API. If the source markup changes or requests are blocked, the parser may need updating. Run the devotional parser tests with `node --test tests/devo.test.js`.
 
-- Page markup and CSS are in `server.js`; there is no separate HTML file, build step, or package install. Node.js 18+ is required for its built-in `fetch`. The default port is `3000`; set `PORT` to change it.
+- Page markup and CSS are in `server.js`; there is no separate HTML file, build step, or package install. Node.js 22.13+ is required for the song library's built-in SQLite module. The default port is `3000`; set `PORT` to change it.
 - All submitted scores are saved in `tetris-leaderboard.json`, created after the first successful submission. The leaderboard shows each player's best score for the top 10 players, matching names case-insensitively, including Anonymous.
 - `icon2.png` is Devo's browser and iOS home-screen icon. `tetris-icon.png` is the Tetris S-block browser and home-screen icon.
 - Text size and the Paper, High Contrast White, and High Contrast Black appearances are saved in the visitor's browser, not on the server.
