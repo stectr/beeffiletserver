@@ -4,8 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Chord Sheet Generator</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' shape-rendering='crispEdges'%3E%3Cpath fill='%23000' d='M4 1h19l6 6v24H4z'/%3E%3Cpath fill='%23808080' d='M3 0h19l6 6v24H3z'/%3E%3Cpath fill='%23fff' d='M4 1h17v6h6v22H4z'/%3E%3Cpath fill='%23c0c0c0' d='M22 1v5h5zM5 29h22v1H5z'/%3E%3Cpath fill='%23000' d='M6 3h8v10H6z'/%3E%3Cpath fill='%23808080' d='M6 3h7v1H7v8H6z'/%3E%3Cpath fill='%230000ff' d='M9 4h4v2H9zM16 8h8v1h-8zM16 10h8v1h-8zM6 14h18v1H6zM6 16h18v1H6zM6 18h14v1H6zM6 20h12v1H6zM6 22h10v1H6zM6 24h7v1H6z'/%3E%3Cpath fill='%23ffff00' d='M10 6h3v4h-3z'/%3E%3Cpath fill='%23ff0000' d='M7 11h2v1H7zM20 24h1v-3h1v-2h1v-1h2v7h1v1h-3v-1h1v-2h-3v2h1v1h-3v-1h1zm2-2h2v-2h-1v1h-1z'/%3E%3C/svg%3E">
   <script>
     (() => {
+      try {
+        document.documentElement.classList.toggle("windows-95", localStorage.getItem("chords-theme-v1") !== "modern");
+      } catch (error) {
+        document.documentElement.classList.add("windows-95");
+        console.warn("Could not load the theme preference:", error);
+      }
       const mobileAgent = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
       const mobilePlatform = /iPhone|iPad|iPod/i.test(navigator.platform) ||
         navigator.userAgentData?.mobile || navigator.userAgentData?.platform === "Android" ||
@@ -58,6 +65,7 @@
     .app-header .text-action:hover { border-color: transparent; }
     .app-header button#printSheet { border-color: #30302d; background: #30302d; color: white; }
     .app-header button#printSheet:hover { background: #50504b; }
+    .classic-icon { display: none; }
     .sheet, .print-pages { font: 11pt/1.3 Georgia, "Times New Roman", serif; }
     .save-status { margin: 4px 0 0; color: #666660; text-align: left; font: .75rem/1.4 Inter, system-ui, sans-serif; }
     .save-status.error { color: #8a1f1f; }
@@ -92,7 +100,8 @@
     .song-options summary { padding: 0 5px; border-radius: 4px; color: #666660; font-size: 1rem; line-height: 1.2; cursor: pointer; list-style: none; }
     .song-options summary::-webkit-details-marker { display: none; }
     .song-options summary:hover { background: #e7e7e4; }
-    .song-actions { position: absolute; z-index: 2; top: 100%; right: 24px; display: grid; gap: 1px; width: 120px; margin: 2px 0 0; padding: 5px; border: 1px solid #deded9; border-radius: 7px; background: white; box-shadow: 0 4px 12px #0002; }
+    .song-actions { position: fixed; z-index: 2; top: 0; left: 0; display: grid; visibility: hidden; gap: 1px; width: 120px; max-height: calc(100vh - 8px); overflow-y: auto; margin: 0; padding: 5px; border: 1px solid #deded9; border-radius: 7px; background: white; box-shadow: 0 4px 12px #0002; }
+    .song-actions.positioned { visibility: visible; }
     .song-actions button { padding: 3px 5px; border: 0; background: transparent; color: #51514d; font-size: .72rem; text-align: left; }
     .song-actions button:hover { border-color: transparent; background: #e7e7e4; color: #1c1c1a; }
     .song-actions button:disabled { color: #aaa; cursor: default; }
@@ -114,10 +123,25 @@
     .import-actions button:hover { border-color: transparent; background: #0000000d; color: #1c1c1a; }
     .import-actions button.primary { background: #1c1c1a; color: white; font-weight: 600; }
     .import-actions button.primary:hover { background: #3a3a37; color: white; }
-    .library-list { max-height: 40vh; overflow-y: auto; padding: 0; list-style: none; }
-    .library-list button { width: 100%; margin: 2px 0; text-align: left; }
+    .library-dialog { width: min(560px, calc(100% - 32px)); }
+    .library-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .library-header h2 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .library-close { flex: 0 0 26px; width: 26px; height: 26px; padding: 0; border: 0; background: transparent; font-size: 20px; line-height: 1; }
+    .library-columns, .library-list button { display: grid; grid-template-columns: minmax(0, 1fr) 150px; align-items: center; gap: 8px; }
+    .library-columns { padding: 0 3px; color: #666660; font-size: .75rem; font-weight: 600; }
+    .library-columns button { display: flex; align-items: center; justify-content: space-between; min-width: 0; padding: 5px; border: 0; border-radius: 0; background: transparent; color: inherit; font: inherit; text-align: left; }
+    .library-columns button[data-direction="ascending"]::after { content: "\25b2"; font-size: 9px; }
+    .library-columns button[data-direction="descending"]::after { content: "\25bc"; font-size: 9px; }
+    .library-list { min-height: 120px; max-height: 40vh; overflow-y: auto; margin: 0; padding: 2px; border: 1px solid #d5d5d0; background: white; list-style: none; }
+    .library-list button { width: 100%; margin: 0; padding: 5px; border: 0; border-radius: 3px; background: transparent; text-align: left; }
+    .library-name { display: flex; align-items: center; min-width: 0; gap: 7px; }
+    .library-name span:last-child, .library-date { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .library-file-icon { flex: 0 0 12px; width: 12px; height: 15px; border: 1px solid #777; background: repeating-linear-gradient(to bottom, white 0 3px, #8b9bb4 3px 4px); }
+    .library-date { color: #666660; font-size: .8em; }
+    .library-status { padding: 5px 3px 0; color: #666660; font-size: .75rem; }
     .import-dialog .library-message { margin: 8px 0; color: #666660; }
     .import-dialog .library-message.error { color: #8a1f1f; }
+    .library-dialog .library-message:empty { display: none; }
     .paper-page { width: 8.5in; height: 11in; padding: .5in; background: white; outline: 1px solid #deded9; box-shadow: 0 8px 26px #0000000c; }
     .page-slot { position: relative; width: 7.5in; height: 10in; }
     .lyrics-wrap { position: relative; width: calc(7.5in + .3in); height: 10in; margin: 0 -.15in; padding: 0 .15in; overflow: hidden; }
@@ -196,6 +220,7 @@
     .extra-chord .chord-slot { min-width: .8em; }
     .pause:focus-within .chord-slot { min-width: .7em; }
     .error { font-weight: bold; }
+    .classic-taskbar { display: none; }
     .print-pages { position: absolute; top: 0; left: -10000px; width: 8.5in; content-visibility: auto; }
     .print-page { width: 8.5in; height: 11in; padding: .5in; overflow: hidden; break-after: page; }
     .print-page:last-child { break-after: auto; }
@@ -204,6 +229,110 @@
     .print-row-clip > .lyric-line { position: absolute; width: calc(100% - 4px); left: 2px; }
     .print-text { display: flex; align-items: center; white-space: pre; overflow: hidden; }
     .line-slot .print-text { display: block; white-space: pre-wrap; overflow-wrap: anywhere; }
+    @media screen {
+      html.windows-95 { --classic-font: "MS Sans Serif", Tahoma, sans-serif; }
+      html.windows-95 body { background: #008080; color: #000; font: 13px/1.4 var(--classic-font); }
+      html.windows-95 .app-header, html.windows-95 .help[open], html.windows-95 .page-sidebar,
+      html.windows-95 .import-dialog, html.windows-95 .song-actions {
+        border: 2px solid; border-color: #fff #404040 #404040 #fff; border-radius: 0;
+        background: #c0c0c0; box-shadow: inset -1px -1px #808080, inset 1px 1px #dfdfdf;
+      }
+      html.windows-95 .app-header { display: block; padding: 3px; }
+      html.windows-95 .brand h1, html.windows-95 .sidebar-header, html.windows-95 .import-dialog h2 {
+        margin: 0; padding: 3px 5px; background: #000080; color: #fff;
+        font: bold 13px/1.3 var(--classic-font); letter-spacing: 0;
+      }
+      html.windows-95 .brand h1::before { content: "\266b"; display: inline-block; margin-right: 6px; color: #fff; }
+      html.windows-95 .brand h1 span { color: #fff; font-size: .85em; }
+      html.windows-95 .save-status { margin: 3px 5px; color: #000; font: 11px/1.3 var(--classic-font); }
+      html.windows-95 .save-status.error { color: #800000; }
+      html.windows-95 .actions { flex-wrap: wrap; gap: 4px; padding: 3px; }
+      html.windows-95 :is(.app-header button, .import-actions button, .library-list button) {
+        border: 2px solid; border-color: #fff #404040 #404040 #fff; border-radius: 0;
+        padding: 4px 8px; background: #c0c0c0; color: #000; font: 12px var(--classic-font);
+        box-shadow: inset -1px -1px #808080, inset 1px 1px #dfdfdf; transition: none;
+      }
+      html.windows-95 :is(.app-header button, .import-actions button, .library-list button):hover { background: #d0d0d0; color: #000; }
+      html.windows-95 :is(.app-header button, .import-actions button, .library-list button):active {
+        border-color: #404040 #fff #fff #404040; box-shadow: inset 1px 1px #808080;
+      }
+      html.windows-95 .app-header button#printSheet { border-color: #fff #404040 #404040 #fff; background: #c0c0c0; color: #000; }
+      html.windows-95 .app-header button#printSheet:hover { background: #d0d0d0; }
+      html.windows-95 .app-header button#printSheet:active { border-color: #404040 #fff #fff #404040; }
+      html.windows-95 .app-header button#themeToggle[aria-pressed="true"] {
+        border-color: #404040 #fff #fff #404040; background: #b8b8b8; box-shadow: inset 1px 1px #808080;
+      }
+      html.windows-95 .app-header button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+      html.windows-95 .classic-icon { display: block; flex: 0 0 16px; width: 16px; height: 16px; }
+      html.windows-95 .help { color: #fff; }
+      html.windows-95 .help summary { color: inherit; }
+      html.windows-95 .help[open], html.windows-95 .help[open] summary, html.windows-95 .sample-sheet { color: #000; }
+      html.windows-95 .page-sidebar { padding: 3px; font: 12px/1.4 var(--classic-font); scrollbar-color: #c0c0c0 #fff; }
+      html.windows-95 .sidebar-header { margin-bottom: 6px; }
+      html.windows-95 .song-sheet, html.windows-95 .song-heading { border-color: #808080; border-radius: 0; box-shadow: 1px 1px #404040; }
+      html.windows-95 .song-heading:hover, html.windows-95 .song-heading:focus-within { border-color: #000080; }
+      html.windows-95 .song-title { color: #000; font: bold 12px/1.4 var(--classic-font); }
+      html.windows-95 .song-options summary { display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 2px solid; border-color: #fff #404040 #404040 #fff; border-radius: 0; background: #c0c0c0; color: #000; }
+      html.windows-95 .song-options summary:hover { background: #d0d0d0; }
+      html.windows-95 .song-options[open] summary { border-color: #404040 #fff #fff #404040; }
+      html.windows-95 .song-options-label { font-size: 0; }
+      html.windows-95 .song-options-label::after { content: "\25be"; font: 12px/1 sans-serif; }
+      html.windows-95 .song-actions { padding: 3px; }
+      html.windows-95 .song-actions button { border-radius: 0; color: #000; font: 12px var(--classic-font); }
+      html.windows-95 .song-actions button:hover { background: #000080; color: #fff; }
+      html.windows-95 .song-actions button:disabled { color: #808080; }
+      html.windows-95 .song-card.drop-before::before, html.windows-95 .song-card.drop-after::after { background: #000080; }
+      html.windows-95 .import-dialog { padding: 3px; color: #000; font: 13px/1.4 var(--classic-font); }
+      html.windows-95 .import-dialog::backdrop { background: #0006; backdrop-filter: none; }
+      html.windows-95 .library-dialog::backdrop { background: transparent; }
+      html.windows-95 .import-dialog p, html.windows-95 .import-dialog .library-message { margin: 12px; color: #000; }
+      html.windows-95 .import-dialog .library-message.error { color: #800000; }
+      html.windows-95 .import-actions { gap: 6px; margin: 12px; }
+      html.windows-95 .library-header { padding: 2px; background: #000080; }
+      html.windows-95 .library-header h2 { flex: 1; padding: 1px 3px; font: bold 12px var(--classic-font); letter-spacing: 0; }
+      html.windows-95 .library-close { width: 20px; height: 20px; flex-basis: 20px; border: 2px solid; border-color: #fff #404040 #404040 #fff; border-radius: 0; background: #c0c0c0; color: #000; font: bold 15px/1 var(--classic-font); box-shadow: inset -1px -1px #808080; }
+      html.windows-95 .library-close:active { border-color: #404040 #fff #fff #404040; }
+      html.windows-95 .library-close:disabled { color: #808080; }
+      html.windows-95 .library-dialog p { margin: 8px 6px; font-size: 12px; }
+      html.windows-95 .library-browser { margin: 4px 6px 6px; }
+      html.windows-95 .library-columns { gap: 0; padding: 0; color: #000; font: 12px var(--classic-font); }
+      html.windows-95 .library-columns button { padding: 3px 5px; border: 2px solid; border-color: #fff #808080 #808080 #fff; background: #c0c0c0; color: #000; transition: none; }
+      html.windows-95 .library-columns button:active { border-color: #808080 #fff #fff #808080; }
+      html.windows-95 .library-list { margin: 0; padding: 2px; border: 2px solid; border-color: #808080 #fff #fff #808080; scrollbar-color: #c0c0c0 #fff; }
+      html.windows-95 .library-list button { gap: 0; margin: 0; padding: 3px; border: 0; border-radius: 0; background: white; color: #000; box-shadow: none; font: 12px var(--classic-font); }
+      html.windows-95 .library-list button:hover, html.windows-95 .library-list button:focus-visible { background: #000080; color: #fff; }
+      html.windows-95 .library-list button:hover .library-date, html.windows-95 .library-list button:focus-visible .library-date { color: #fff; }
+      html.windows-95 .library-date { color: #404040; font-size: 11px; }
+      html.windows-95 .library-file-icon { border-color: #000; border-radius: 0; background: repeating-linear-gradient(to bottom, #fff 0 3px, #000080 3px 4px); box-shadow: 1px 1px #808080; }
+      html.windows-95 .library-status { margin-top: 5px; padding: 3px 5px; border: 2px solid; border-color: #808080 #fff #fff #808080; color: #000; font: 11px var(--classic-font); }
+      html.windows-95 .paper-page { outline-color: #404040; box-shadow: 3px 3px #004d4d; }
+      html.windows-95:not(.mobile-device):not(.unsupported-browser) .classic-taskbar {
+        display: flex; align-items: center; gap: 6px; min-width: 1008px; padding: 3px 4px;
+        border-top: 2px solid #fff; background: #c0c0c0; color: #000;
+        font: 12px var(--classic-font); box-shadow: inset 0 1px #dfdfdf;
+      }
+      html.windows-95 .taskbar-start { position: relative; }
+      html.windows-95 .taskbar-start summary, html.windows-95 .taskbar-app {
+        display: flex; align-items: center; gap: 5px; height: 28px; padding: 2px 6px;
+        border: 2px solid; border-color: #fff #404040 #404040 #fff;
+        background: #c0c0c0; box-shadow: inset -1px -1px #808080; list-style: none;
+      }
+      html.windows-95 .taskbar-start summary { cursor: pointer; font-weight: bold; }
+      html.windows-95 .taskbar-start summary::-webkit-details-marker { display: none; }
+      html.windows-95 .taskbar-start[open] summary, html.windows-95 .taskbar-app {
+        border-color: #404040 #fff #fff #404040; box-shadow: inset 1px 1px #808080;
+      }
+      html.windows-95 .taskbar-mark { width: 26px; height: 18px; flex-shrink: 0; }
+      html.windows-95 .taskbar-menu {
+        position: absolute; z-index: 5; bottom: 100%; left: 0; width: 160px; padding: 3px;
+        border: 2px solid; border-color: #fff #404040 #404040 #fff; background: #c0c0c0;
+        box-shadow: inset -1px -1px #808080;
+      }
+      html.windows-95 .taskbar-menu button { display: block; width: 100%; padding: 6px; border: 0; border-radius: 0; background: transparent; color: #000; font: 12px var(--classic-font); text-align: left; }
+      html.windows-95 .taskbar-menu button:hover, html.windows-95 .taskbar-menu button:focus-visible { background: #000080; color: #fff; }
+      html.windows-95 .taskbar-app { min-width: 150px; font-weight: bold; }
+      html.windows-95 .taskbar-clock { margin-left: auto; padding: 4px 8px; border: 2px solid; border-color: #808080 #fff #fff #808080; white-space: nowrap; }
+    }
     @media print {
       @page { size: letter; margin: .5in; }
       body { background: white; }
@@ -242,15 +371,16 @@
   <main>
     <header class="app-header">
       <div class="brand">
-        <h1>Chord Sheet Generator <span>v1.67</span></h1>
+        <h1>Chord Sheet Generator <span>v1.95</span></h1>
         <p id="saveStatus" class="save-status" role="status" aria-live="polite"></p>
       </div>
       <div class="actions" aria-label="Sheet actions">
-        <button id="importSheet" class="text-action" type="button">Import Json</button>
-        <button id="exportSheet" class="text-action" type="button">Export Json</button>
-        <button id="newSheet" class="text-action" type="button">Clear Sheet</button>
-        <button id="restoreSong" type="button">Library</button>
-        <button id="printSheet" type="button">Print / PDF</button>
+        <button id="importSheet" class="text-action" type="button"><svg class="classic-icon" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path fill="#000" d="M1 4h6l2 2h6v8H1z"/><path fill="#e1be56" d="M2 5h4l2 2h6v6H2z"/><path fill="#fff3ba" d="M3 8h10l-1 4H2z"/><path fill="#000080" d="M9 1h2v3h2l-3 3-3-3h2z"/></svg><span>Import Json</span></button>
+        <button id="exportSheet" class="text-action" type="button"><svg class="classic-icon" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path fill="#000" d="M2 1h10l2 2v12H2z"/><path fill="#000080" d="M3 2h8l2 2v10H3z"/><path fill="#c0c0c0" d="M5 2h6v4H5z"/><path fill="#404040" d="M9 2h1v3H9z"/><path fill="#fff" d="M5 9h6v5H5z"/><path fill="#808080" d="M6 10h4v1H6z"/></svg><span>Export Json</span></button>
+        <button id="newSheet" class="text-action" type="button"><svg class="classic-icon" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path fill="#000" d="M3 3h10v2H3zm1 3h8v8H4zM6 1h4v1H6z"/><path fill="#c0c0c0" d="M5 6h6v7H5z"/><path fill="#808080" d="M6 7h1v5H6zm3 0h1v5H9z"/><path fill="#fff" d="M4 3h8v1H4z"/></svg><span>Clear Sheet</span></button>
+        <button id="restoreSong" type="button"><svg class="classic-icon" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path fill="#000" d="M1 2h5v12H1zm5 1h4v11H6zm5-1 4 1-2 11-4-1z"/><path fill="#000080" d="M2 3h3v10H2z"/><path fill="#a02020" d="M7 4h2v9H7z"/><path fill="#008080" d="m12 3 2 1-2 9-2-1z"/><path fill="#fff" d="M2 4h3v1H2zm5 1h2v1H7z"/></svg><span>Library</span></button>
+        <button id="printSheet" type="button"><svg class="classic-icon" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path fill="#000" d="M4 1h8v4h2l1 2v5h-3v3H4v-3H1V6l2-1h1z"/><path fill="#fff" d="M5 2h6v3H5zm0 9h6v3H5z"/><path fill="#c0c0c0" d="M2 6h12v5h-2V9H4v2H2z"/><path fill="#008080" d="M11 7h2v1h-2z"/><path fill="#808080" d="M6 12h4v1H6z"/></svg><span>Print / PDF</span></button>
+        <button id="themeToggle" class="text-action" type="button" aria-pressed="false" title="Toggle Windows 95 theme"><svg class="classic-icon" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path fill="#000" d="M1 2h14v10H9v2h3v1H4v-1h3v-2H1z"/><path fill="#c0c0c0" d="M2 3h12v8H2z"/><path fill="#008080" d="M3 4h10v6H3z"/><path fill="#fff" d="M4 5h4v3H4z"/><path fill="#000080" d="M5 6h2v1H5z"/></svg><span>Windows 95</span></button>
         <input id="importFile" type="file" accept=".chords.json,.worship.json,.json,application/json" hidden>
       </div>
     </header>
@@ -297,20 +427,41 @@
         </div>
       </form>
     </dialog>
-    <dialog class="import-dialog" id="songLibrary" aria-labelledby="songLibraryTitle">
-      <h2 id="songLibraryTitle">Song library</h2>
+    <dialog class="import-dialog library-dialog" id="songLibrary" aria-labelledby="songLibraryTitle">
+      <header class="library-header">
+        <h2 id="songLibraryTitle">Song library</h2>
+        <button type="button" class="library-close" id="closeSongLibrary" aria-label="Close library" title="Close library">&times;</button>
+      </header>
       <form id="songLibraryForm">
         <p>Anyone can view and save songs in this library.</p>
         <p id="songLibraryMessage" class="library-message" role="status" aria-live="polite"></p>
-        <div class="import-actions">
-          <button type="button" id="closeSongLibrary">Cancel</button>
+        <div class="import-actions" id="songLibraryActions">
           <button type="submit" id="submitSongLibrary" class="primary">Retry</button>
         </div>
       </form>
-      <ul class="library-list" id="songLibraryList"></ul>
+      <div class="library-browser" id="libraryBrowser">
+        <div class="library-columns">
+          <button type="button" id="sortLibraryName">Song</button>
+          <button type="button" id="sortLibraryDate">Saved</button>
+        </div>
+        <ul class="library-list" id="songLibraryList" aria-label="Saved songs"></ul>
+        <div class="library-status" id="songLibraryCount" role="status"></div>
+      </div>
     </dialog>
     <div class="print-pages" id="printPages" aria-hidden="true" inert></div>
   </main>
+  <footer class="classic-taskbar" aria-label="Classic taskbar">
+    <details class="taskbar-start" id="taskbarStart">
+      <summary><svg class="taskbar-mark" viewBox="0 0 30 20" shape-rendering="crispEdges" aria-hidden="true"><path fill="#1a1a1a" d="M0 2h1v1h1v1H1V3H0zm3 1h1v1H3zm1 1h7V3h4V2h2V1h6v1h3v1h1v15h-3v-1h-3v-1h-5v1h-5v-1H8v1H4v-1H3v-1h7V5H4zM0 14h1v1h1v2H1v-1H0z"/><path fill="#d00020" d="M13 4h2V3h2v5h-3v1h-2V5h1zM0 6h2v1H1v1H0zm3 0h1v1h2V6h4v3H3z"/><path fill="#408000" d="M19 3h1v1h3v1h1v4h-2V8h-3z"/><path fill="#508fe0" d="M13 11h2v-1h2v5h-3v1h-2v-4h1zM0 10h1v1h1v1H1v-1H0zm2 0h2v1h2v-1h4v3H3v-1H2z"/><path fill="#ffeb24" d="M19 10h1v1h3v1h1v4h-2v-1h-3z"/></svg>Start</summary>
+      <div class="taskbar-menu">
+        <button type="button" id="taskbarLibrary">Song library</button>
+        <button type="button" id="taskbarPrint">Print / PDF</button>
+        <button type="button" id="taskbarTop">Back to top</button>
+      </div>
+    </details>
+    <div class="taskbar-app">Chord Sheet Generator</div>
+    <time class="taskbar-clock" id="taskbarClock" aria-label="Current time"></time>
+  </footer>
   <script>
     (() => {
       if (document.documentElement.classList.contains("mobile-device") ||
@@ -318,6 +469,41 @@
       const key = "worship-notes-sheet-v1";
       const $ = (id) => document.getElementById(id);
       const lyrics = $("lyrics"), status = $("saveStatus");
+      const taskbarStart = $("taskbarStart");
+      document.addEventListener("pointerdown", (event) => {
+        if (!taskbarStart.contains(event.target)) taskbarStart.open = false;
+      });
+      taskbarStart.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && taskbarStart.open) {
+          event.preventDefault();
+          taskbarStart.open = false;
+          taskbarStart.querySelector("summary").focus();
+        }
+      });
+      $("taskbarLibrary").addEventListener("click", () => { taskbarStart.open = false; $("restoreSong").click(); });
+      $("taskbarPrint").addEventListener("click", () => { taskbarStart.open = false; $("printSheet").click(); });
+      $("taskbarTop").addEventListener("click", () => { taskbarStart.open = false; window.scrollTo({ top: 0 }); });
+      const updateTaskbarClock = () => {
+        const now = new Date(), clock = $("taskbarClock");
+        clock.dateTime = now.toISOString();
+        clock.textContent = now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+      };
+      updateTaskbarClock();
+      setInterval(updateTaskbarClock, 30000);
+      const themeToggle = $("themeToggle");
+      themeToggle.setAttribute("aria-pressed", String(document.documentElement.classList.contains("windows-95")));
+      themeToggle.addEventListener("click", () => {
+        const enabled = document.documentElement.classList.toggle("windows-95");
+        themeToggle.setAttribute("aria-pressed", String(enabled));
+        try {
+          localStorage.setItem("chords-theme-v1", enabled ? "windows-95" : "modern");
+        } catch (error) {
+          console.warn("Could not save the theme preference:", error);
+          status.className = "save-status error";
+          status.textContent = "Theme changed, but the preference could not be saved.";
+        }
+        positionSidebar();
+      });
       let sheet = { text: "", chords: {}, pauses: {}, extras: {}, columns: 2 };
       const keyPattern = /^\([A-G][#b]?m?\)$/;
       const keyLine = /\([A-G][#b]?m?\)/;
@@ -815,6 +1001,7 @@
         updateSongList(songs);
         positionSidebar();
         if (scrollTop) sidebar.scrollTop = scrollTop;
+        positionSongMenu();
         if (songFocus?.action && songFocus.action !== "song-clear") {
           sidebar.querySelector(`.song-card[data-song="${songFocus.index}"] [data-action="${songFocus.action}"]`)
             ?.focus({ preventScroll: true });
@@ -882,11 +1069,21 @@
           const options = document.createElement("details");
           options.className = "song-options";
           options.open = openOptions.has(String(song.index));
-          options.addEventListener("toggle", () => { if (options.isConnected) positionSidebar(); });
+          options.addEventListener("toggle", () => {
+            if (!options.open) actions.classList.remove("positioned");
+            else if (options.isConnected) positionSongMenu();
+          });
           const optionsLabel = document.createElement("summary");
           optionsLabel.dataset.action = "song-options";
-          optionsLabel.textContent = "\u22ef";
           optionsLabel.setAttribute("aria-label", `Options for ${song.label}`);
+          optionsLabel.addEventListener("click", () => {
+            if (!options.open) actions.classList.remove("positioned");
+          });
+          const optionsIcon = document.createElement("span");
+          optionsIcon.className = "song-options-label";
+          optionsIcon.setAttribute("aria-hidden", "true");
+          optionsIcon.textContent = "\u22ef";
+          optionsLabel.append(optionsIcon);
           const editSong = document.createElement("button");
           editSong.type = "button";
           editSong.dataset.action = "song-edit";
@@ -989,7 +1186,26 @@
         if (!heightChanged && !contentChanged) return;
         sidebar.style.setProperty("--sidebar-height", `${sidebar.offsetHeight}px`);
       }
-      window.addEventListener("scroll", () => positionSidebar(false), { passive: true });
+      function positionSongMenu() {
+        const sidebar = $("pageSidebar"), options = sidebar.querySelector(".song-options[open]");
+        if (!options) return;
+        const summary = options.querySelector("summary").getBoundingClientRect();
+        const bounds = sidebar.getBoundingClientRect();
+        if (summary.bottom <= bounds.top || summary.top >= bounds.bottom) {
+          options.open = false;
+          return;
+        }
+        const menu = options.querySelector(".song-actions"), rect = menu.getBoundingClientRect();
+        const left = Math.max(4, Math.min(window.innerWidth - rect.width - 4, summary.right - 24 - rect.width));
+        const below = summary.bottom + 2;
+        const top = below + rect.height <= window.innerHeight - 4 ? below : summary.top - rect.height - 2;
+        menu.style.left = `${left}px`;
+        menu.style.top = `${Math.max(4, Math.min(window.innerHeight - rect.height - 4, top))}px`;
+        menu.classList.add("positioned");
+      }
+      $("pageSidebar").addEventListener("scroll", positionSongMenu, { passive: true });
+      window.addEventListener("scroll", () => { positionSidebar(false); positionSongMenu(); }, { passive: true });
+      window.addEventListener("resize", positionSongMenu);
 
       function moveSong(from, to) {
         $("pageError").hidden = true;
@@ -2969,6 +3185,82 @@
 
       const libraryDialog = $("songLibrary");
       let songToSave = null, libraryRequest = null;
+      let librarySongs = [], librarySort = { field: "date", direction: "descending" };
+      const libraryNameOrder = new Intl.Collator(undefined, { sensitivity: "base", numeric: true });
+
+      function updateLibrarySortButtons() {
+        for (const [field, id, label, ascending, descending] of [
+          ["name", "sortLibraryName", "Song", "A to Z", "Z to A"],
+          ["date", "sortLibraryDate", "Saved", "oldest first", "newest first"]
+        ]) {
+          const button = $(id), active = librarySort.field === field;
+          if (active) button.dataset.direction = librarySort.direction;
+          else delete button.dataset.direction;
+          const current = librarySort.direction === "ascending" ? ascending : descending;
+          const next = active ? (librarySort.direction === "ascending" ? descending : ascending) :
+            (field === "name" ? ascending : descending);
+          button.setAttribute("aria-label", active ?
+            `${label}, sorted ${current}. Activate to sort ${next}.` : `Sort by ${label}, ${next}.`);
+        }
+      }
+
+      function renderLibrarySongs() {
+        const list = $("songLibraryList"), direction = librarySort.direction === "ascending" ? 1 : -1;
+        const songs = [...librarySongs].sort((a, b) => {
+          if (librarySort.field === "name") return direction * libraryNameOrder.compare(a.name, b.name);
+          const first = Date.parse(a.savedAt), second = Date.parse(b.savedAt);
+          if (!Number.isFinite(first)) return Number.isFinite(second) ? 1 : 0;
+          if (!Number.isFinite(second)) return -1;
+          return direction * (first - second);
+        });
+        list.replaceChildren();
+        $("songLibraryCount").textContent = `${songs.length} ${songs.length === 1 ? "song" : "songs"}`;
+        for (const song of songs) {
+          const item = document.createElement("li"), button = document.createElement("button");
+          button.type = "button";
+          const date = new Date(song.savedAt).toLocaleString();
+          button.setAttribute("aria-label", `${song.name} — ${date}`);
+          const name = document.createElement("span"), icon = document.createElement("span");
+          const title = document.createElement("span"), savedAt = document.createElement("span");
+          name.className = "library-name";
+          icon.className = "library-file-icon";
+          icon.setAttribute("aria-hidden", "true");
+          title.textContent = song.name;
+          title.title = song.name;
+          savedAt.className = "library-date";
+          savedAt.textContent = date;
+          savedAt.title = date;
+          name.append(icon, title);
+          button.append(name, savedAt);
+          button.addEventListener("click", async () => {
+            try {
+              const imported = parseSheetData(song.data);
+              libraryDialog.close();
+              await importSheetData(imported);
+            } catch (error) {
+              console.error("Could not restore song:", error);
+              status.className = "save-status error";
+              status.textContent = `Could not restore song: ${error.message}`;
+              if (libraryDialog.open) $("songLibraryMessage").textContent = status.textContent;
+            }
+          });
+          item.append(button);
+          list.append(item);
+        }
+      }
+
+      for (const [id, field] of [["sortLibraryName", "name"], ["sortLibraryDate", "date"]]) {
+        $(id).addEventListener("click", () => {
+          librarySort = {
+            field,
+            direction: librarySort.field === field ?
+              (librarySort.direction === "ascending" ? "descending" : "ascending") :
+              (field === "name" ? "ascending" : "descending")
+          };
+          updateLibrarySortButtons();
+          renderLibrarySongs();
+        });
+      }
       function extractSong(song) {
         const start = song.startOffset;
         let end = song.endOffset;
@@ -2994,12 +3286,19 @@
         $("songLibraryTitle").textContent = song ? `Save ${song.label}` : "Song library";
         $("submitSongLibrary").textContent = song ? "Save song" : "Retry";
         $("submitSongLibrary").hidden = !song;
+        $("songLibraryActions").hidden = !song;
         $("submitSongLibrary").disabled = false;
         $("closeSongLibrary").disabled = false;
-        $("closeSongLibrary").textContent = song ? "Cancel" : "Close";
+        $("libraryBrowser").hidden = !!song;
         $("songLibraryMessage").textContent = "";
         $("songLibraryMessage").classList.remove("error");
         $("songLibraryList").replaceChildren();
+        $("songLibraryCount").textContent = "";
+        librarySongs = [];
+        librarySort = { field: "date", direction: "descending" };
+        updateLibrarySortButtons();
+        $("sortLibraryName").disabled = true;
+        $("sortLibraryDate").disabled = true;
         libraryDialog.showModal();
         (song ? $("submitSongLibrary") : $("closeSongLibrary")).focus();
         if (!song) requestSongLibrary();
@@ -3011,6 +3310,7 @@
         libraryRequest?.abort();
         libraryRequest = null;
         $("songLibraryList").replaceChildren();
+        librarySongs = [];
         songToSave = null;
       });
       $("songLibraryForm").addEventListener("submit", (event) => {
@@ -3044,36 +3344,23 @@
             status.className = "save-status";
             status.textContent = `${name} saved to the server`;
           } else {
-            const list = $("songLibraryList");
-            list.replaceChildren();
+            librarySongs = result.songs;
             message.textContent = result.songs.length ? "" : "No songs saved yet.";
             submit.hidden = true;
-            for (const song of result.songs) {
-              const item = document.createElement("li"), button = document.createElement("button");
-              button.type = "button";
-              button.textContent = `${song.name} — ${new Date(song.savedAt).toLocaleString()}`;
-              button.addEventListener("click", async () => {
-                try {
-                  const imported = parseSheetData(song.data);
-                  libraryDialog.close();
-                  await importSheetData(imported);
-                } catch (error) {
-                  console.error("Could not restore song:", error);
-                  status.className = "save-status error";
-                  status.textContent = `Could not restore song: ${error.message}`;
-                  if (libraryDialog.open) message.textContent = status.textContent;
-                }
-              });
-              item.append(button);
-              list.append(item);
-            }
+            $("songLibraryActions").hidden = true;
+            renderLibrarySongs();
+            $("sortLibraryName").disabled = false;
+            $("sortLibraryDate").disabled = false;
           }
         } catch (error) {
           if (controller.signal.aborted) return;
           console.error("Song library request failed:", error);
           message.textContent = `Could not access song library: ${error.message}`;
           message.classList.add("error");
-          if (!saving) submit.hidden = false;
+          if (!saving) {
+            submit.hidden = false;
+            $("songLibraryActions").hidden = false;
+          }
         } finally {
           if (libraryRequest === controller) {
             libraryRequest = null;

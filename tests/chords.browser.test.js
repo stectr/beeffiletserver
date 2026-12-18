@@ -102,11 +102,144 @@ test("chord sheet browser behavior", { skip: !playwright && "Playwright is not i
     const options = detail.locator("#songList .song-options").first();
     assert.equal(await options.locator('[data-action="song-save"]').isVisible(), false);
     await options.locator("summary").click();
-    assert.equal(await options.locator('[data-action="song-save"]').isVisible(), true);
+    await options.locator('[data-action="song-save"]').waitFor({ state: "visible" });
     await detail.locator('#lyrics .word .lyric-input').first().fill("Updated");
     await detail.waitForFunction(() => document.querySelector("#songList .song-options")?.open &&
       document.querySelector("#printPages")?.textContent.includes("Updated"));
     assert.equal(await options.locator('[data-action="song-save"]').isVisible(), true);
+  });
+
+  await t.test("Windows 95 theme persists without changing sheet or print content", async (t) => {
+    const detail = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    t.after(() => detail.close());
+    await detail.addInitScript(() => {
+      if (!localStorage.getItem("worship-notes-sheet-v1")) localStorage.setItem("worship-notes-sheet-v1", JSON.stringify({
+        text: "First (C)\nAlpha\nSecond (G)\nBravo", chords: {}, pauses: {}, extras: {}
+      }));
+    });
+    await detail.route("**/api/chords/songs", (route) => route.fulfill({ json: { songs: [] } }));
+    await detail.goto(`http://127.0.0.1:${server.address().port}/chords.html`);
+    await detail.waitForFunction(() => document.querySelectorAll("#songList .song-card").length === 2);
+    const toggle = detail.getByRole("button", { name: "Windows 95" });
+    const saved = await detail.evaluate(() => localStorage.getItem("worship-notes-sheet-v1"));
+    const paper = await detail.locator("#paperStack > .paper-page").first().boundingBox();
+    const printed = await detail.locator("#printPages").textContent();
+    assert.equal(await toggle.getAttribute("aria-pressed"), "true");
+    await detail.reload();
+    assert.equal(await toggle.getAttribute("aria-pressed"), "true");
+    await toggle.click();
+    assert.equal(await toggle.getAttribute("aria-pressed"), "false");
+    await detail.reload();
+    assert.equal(await toggle.getAttribute("aria-pressed"), "false");
+    assert.equal(await detail.locator(".app-header .classic-icon:visible").count(), 0);
+    await toggle.click();
+    assert.equal(await toggle.getAttribute("aria-pressed"), "true");
+    assert.equal(await detail.locator("body").evaluate((body) => getComputedStyle(body).backgroundColor), "rgb(0, 128, 128)");
+    const buttonStyle = (button) => {
+      const style = getComputedStyle(button);
+      return [style.backgroundColor, style.color, style.borderTopColor, style.borderBottomColor, style.boxShadow];
+    };
+    assert.deepEqual(await detail.locator("#printSheet").evaluate(buttonStyle),
+      await detail.locator("#importSheet").evaluate(buttonStyle));
+    const pressed = await toggle.evaluate(buttonStyle);
+    assert.equal(pressed[2], "rgb(64, 64, 64)");
+    assert.equal(pressed[3], "rgb(255, 255, 255)");
+    assert.notDeepEqual(pressed, await detail.locator("#importSheet").evaluate(buttonStyle));
+    const alignment = await detail.locator(".app-header button").evaluateAll((buttons) => buttons.map((button) => {
+      const icon = button.querySelector(".classic-icon").getBoundingClientRect();
+      const label = button.querySelector("span").getBoundingClientRect();
+      const box = button.getBoundingClientRect();
+      return { id: button.id, size: [icon.width, icon.height],
+        labelOffset: icon.top + icon.height / 2 - label.top - label.height / 2,
+        buttonOffset: icon.top + icon.height / 2 - box.top - box.height / 2 };
+    }));
+    for (const { id, size, labelOffset, buttonOffset } of alignment) {
+      assert.deepEqual(size, [16, 16], id);
+      assert.ok(Math.abs(labelOffset) < 0.6 && Math.abs(buttonOffset) < 0.6,
+        `${id}: icon offsets ${labelOffset}, ${buttonOffset}`);
+    }
+    assert.deepEqual(await detail.locator("#paperStack > .paper-page").first().evaluate((element) => {
+      const rect = element.getBoundingClientRect();
+      return { width: rect.width, height: rect.height };
+    }), { width: paper.width, height: paper.height });
+    assert.equal(await detail.evaluate(() => localStorage.getItem("worship-notes-sheet-v1")), saved);
+    assert.equal(await detail.locator("#printPages").textContent(), printed);
+    await detail.getByRole("button", { name: "Library" }).click();
+    assert.equal(await detail.locator("#songLibrary").evaluate((element) => getComputedStyle(element).backgroundColor), "rgb(192, 192, 192)");
+    await detail.getByRole("button", { name: "Close library" }).click();
+    await detail.reload();
+    assert.equal(await toggle.getAttribute("aria-pressed"), "true");
+    assert.deepEqual(await toggle.evaluate(buttonStyle), pressed);
+    await detail.emulateMedia({ media: "print" });
+    assert.equal(await detail.locator("body").evaluate((body) => getComputedStyle(body).backgroundColor), "rgb(255, 255, 255)");
+    await detail.emulateMedia({ media: "screen" });
+    await detail.locator("#songList .song-card").nth(1).locator(".song-title")
+      .dragTo(detail.locator("#songList .song-card").nth(0).locator(".song-title"));
+    await detail.waitForFunction(() => JSON.parse(localStorage.getItem("worship-notes-sheet-v1")).text.startsWith("Second (G)"));
+    await toggle.click();
+    assert.equal(await toggle.getAttribute("aria-pressed"), "false");
+    await detail.reload();
+    assert.equal(await toggle.getAttribute("aria-pressed"), "false");
+    assert.notEqual(await detail.locator("body").evaluate((body) => getComputedStyle(body).backgroundColor), "rgb(0, 128, 128)");
+  });
+
+  await t.test("classic taskbar appears at the page bottom and its shortcuts work", async (t) => {
+    const detail = await browser.newPage({ viewport: { width: 1280, height: 700 } });
+    t.after(() => detail.close());
+    await detail.addInitScript(() => {
+      localStorage.setItem("worship-notes-sheet-v1", JSON.stringify({
+        text: "First (C)\nAlpha\nSecond (G)\nBravo", chords: {}, pauses: {}, extras: {}
+      }));
+      window.printCount = 0;
+      window.print = () => { window.printCount++; };
+    });
+    await detail.route("**/api/chords/songs", (route) => route.fulfill({ json: { songs: [] } }));
+    await detail.goto(`http://127.0.0.1:${server.address().port}/chords.html`);
+    const bar = detail.locator(".classic-taskbar"), start = detail.locator("#taskbarStart");
+    const initial = await bar.boundingBox();
+    assert.ok(initial.y >= 700);
+    await detail.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await detail.waitForFunction(() => {
+      const rect = document.querySelector(".classic-taskbar").getBoundingClientRect();
+      return window.scrollY > 0 && Math.abs(rect.bottom - window.innerHeight) < 1;
+    });
+    assert.ok(await detail.locator("#taskbarClock").getAttribute("datetime"));
+    assert.equal(await start.locator(".taskbar-mark").isVisible(), true);
+    await start.locator("summary").click();
+    assert.equal(await start.evaluate((element) => element.open), true);
+    await detail.locator(".taskbar-app").click();
+    assert.equal(await start.evaluate((element) => element.open), false);
+    await start.locator("summary").click();
+    await detail.keyboard.press("Escape");
+    assert.equal(await start.evaluate((element) => element.open), false);
+    await start.locator("summary").click();
+    await detail.getByRole("button", { name: "Song library", exact: true }).click();
+    assert.equal(await detail.locator("#songLibrary").isVisible(), true);
+    await detail.getByRole("button", { name: "Close library" }).click();
+    await start.locator("summary").click();
+    await detail.locator("#taskbarPrint").click();
+    assert.equal(await detail.evaluate(() => window.printCount), 1);
+    await detail.emulateMedia({ media: "print" });
+    assert.equal(await bar.isVisible(), false);
+    await detail.emulateMedia({ media: "screen" });
+    await detail.getByRole("button", { name: "Windows 95" }).click();
+    assert.equal(await bar.isVisible(), false);
+    const favicon = await detail.evaluate(async () => {
+      const image = new Image();
+      image.src = document.querySelector('link[rel="icon"]').href;
+      await image.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 32;
+      const context = canvas.getContext("2d");
+      context.drawImage(image, 0, 0, 32, 32);
+      const pixels = context.getImageData(0, 0, 32, 32).data;
+      const colors = new Set();
+      for (let i = 0; i < pixels.length; i += 4) {
+        if (pixels[i + 3]) colors.add(`${pixels[i]},${pixels[i + 1]},${pixels[i + 2]}`);
+      }
+      return [...colors];
+    });
+    for (const color of ["255,0,0", "0,0,255", "255,255,0"]) assert.ok(favicon.includes(color));
   });
 
   await t.test("song menus close on outside clicks and when another menu opens", async (t) => {
@@ -127,6 +260,52 @@ test("chord sheet browser behavior", { skip: !playwright && "Playwright is not i
     await options.nth(0).locator("summary").click();
     await detail.locator("#lyrics .word .lyric-input").first().click();
     assert.equal(await options.nth(0).evaluate((element) => element.open), false);
+  });
+
+  await t.test("song menus remain visible and usable outside the sidebar", async (t) => {
+    for (const classic of [false, true]) {
+      const detail = await browser.newPage({ viewport: { width: 1280, height: 350 } });
+      t.after(() => detail.close());
+      await detail.addInitScript((enabled) => {
+        localStorage.setItem("worship-notes-sheet-v1", JSON.stringify({
+          text: Array.from({ length: 8 }, (_, index) => `Song ${index} (C)\nLyrics`).join("\n"),
+          chords: {}, pauses: {}, extras: {}
+        }));
+        localStorage.setItem("chords-theme-v1", enabled ? "windows-95" : "modern");
+      }, classic);
+      await detail.goto(`http://127.0.0.1:${server.address().port}/chords.html`);
+      await detail.waitForFunction(() => document.querySelectorAll("#songList .song-card").length === 8);
+      const sidebar = detail.locator("#pageSidebar");
+      await sidebar.evaluate((element) => { element.scrollTop = element.scrollHeight; });
+      const options = detail.locator("#songList .song-options").last();
+      await options.evaluate((element) => {
+        window.menuOpeningVisibility = [];
+        new MutationObserver(() => {
+          if (element.open) window.menuOpeningVisibility.push(getComputedStyle(element.querySelector(".song-actions")).visibility);
+        }).observe(element, { attributes: true, attributeFilter: ["open"] });
+      });
+      await options.locator("summary").click();
+      const menu = options.locator(".song-actions"), clear = options.getByRole("button", { name: "Clear Song 7 (C)" });
+      await detail.waitForFunction(() => document.querySelector(".song-options[open] .song-actions")?.style.left !== "");
+      const geometry = await clear.evaluate((button) => {
+        const rect = button.getBoundingClientRect(), hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+        return { top: rect.top, bottom: rect.bottom, height: window.innerHeight, clickable: hit === button || button.contains(hit) };
+      });
+      assert.ok(geometry.top >= 0 && geometry.bottom <= geometry.height && geometry.clickable, JSON.stringify(geometry));
+      assert.equal(await menu.isVisible(), true);
+      if (classic) {
+        assert.equal(await options.locator(".song-options-label").evaluate((icon) =>
+          getComputedStyle(icon, "::after").content), '"▾"');
+      }
+      detail.once("dialog", (dialog) => dialog.dismiss());
+      await clear.click();
+      assert.equal(await detail.locator("#songList .song-card").count(), 8);
+      await detail.locator(".brand h1").click();
+      assert.equal(await options.evaluate((element) => element.open), false);
+      await options.locator("summary").click();
+      await menu.waitFor({ state: "visible" });
+      assert.deepEqual(await detail.evaluate(() => window.menuOpeningVisibility), ["hidden", "hidden"]);
+    }
   });
 
   await t.test("song sidebar stays visible without a toggle", async (t) => {
@@ -437,6 +616,111 @@ test("chord sheet browser behavior", { skip: !playwright && "Playwright is not i
     assert.equal(await detail.getByRole("button", { name: "Retry" }).isVisible(), false);
   });
 
+  await t.test("library has a title-bar close button and a scrollable song list", async (t) => {
+    for (const theme of ["windows-95", "modern"]) {
+      const detail = await browser.newPage({ viewport: { width: 1280, height: 600 } });
+      t.after(() => detail.close());
+      await detail.addInitScript((theme) => {
+        localStorage.setItem("chords-theme-v1", theme);
+        localStorage.setItem("worship-notes-sheet-v1", JSON.stringify({
+          text: "Existing (C)\nLyrics", chords: {}, pauses: {}, extras: {}
+        }));
+      }, theme);
+      await detail.route("**/api/chords/songs", (route) => route.fulfill({
+        json: { songs: Array.from({ length: 24 }, (_, index) => ({
+          name: `Song ${index + 1} (C)`, savedAt: "2026-01-01T00:00:00Z",
+          data: { text: `Song ${index + 1} (C)\nLyrics`, chords: {}, pauses: {}, extras: {} }
+        })) }
+      }));
+      await detail.goto(`http://127.0.0.1:${server.address().port}/chords.html`);
+      await detail.getByRole("button", { name: "Library", exact: true }).click();
+      const dialog = detail.locator("#songLibrary"), close = detail.getByRole("button", { name: "Close library" });
+      const header = await dialog.locator(".library-header").boundingBox(), closeBox = await close.boundingBox();
+      assert.ok(closeBox.x + closeBox.width <= header.x + header.width &&
+        closeBox.y >= header.y && closeBox.y + closeBox.height <= header.y + header.height);
+      await detail.waitForFunction(() => document.querySelectorAll("#songLibraryList button").length === 24);
+      assert.ok(await detail.locator("#songLibraryList").evaluate((list) => list.scrollHeight > list.clientHeight));
+      await detail.locator("#songLibraryList button").last().click();
+      await detail.locator('#importChoice button[value="cancel"]').click();
+      await detail.getByRole("button", { name: "Library", exact: true }).click();
+      await close.click();
+      assert.equal(await dialog.isVisible(), false);
+    }
+  });
+
+  await t.test("library sorts by saved date or song name and restores the selected song", async (t) => {
+    for (const theme of ["windows-95", "modern"]) {
+      const detail = await browser.newPage();
+      t.after(() => detail.close());
+      await detail.addInitScript((theme) => {
+        localStorage.setItem("chords-theme-v1", theme);
+        localStorage.setItem("worship-notes-sheet-v1", JSON.stringify({
+          text: "Existing (C)\nLyrics", chords: {}, pauses: {}, extras: {}
+        }));
+      }, theme);
+      let requests = 0;
+      await detail.route("**/api/chords/songs", (route) => {
+        requests++;
+        return route.fulfill({ json: { songs: [
+          { name: "Zebra (C)", savedAt: "2025-01-01T00:00:00Z", data: { text: "Zebra (C)\nZ", chords: {}, pauses: {}, extras: {} } },
+          { name: "apple (C)", savedAt: "2026-03-01T00:00:00Z", data: { text: "apple (C)\nA", chords: {}, pauses: {}, extras: {} } },
+          { name: "Middle (C)", savedAt: "2025-06-01T00:00:00Z", data: { text: "Middle (C)\nM", chords: {}, pauses: {}, extras: {} } }
+        ] } });
+      });
+      await detail.goto(`http://127.0.0.1:${server.address().port}/chords.html`);
+      await detail.getByRole("button", { name: "Library", exact: true }).click();
+      const rows = detail.locator("#songLibraryList .library-name span:last-child");
+      const names = () => rows.allTextContents();
+      const song = detail.locator("#sortLibraryName"), saved = detail.locator("#sortLibraryDate");
+      await saved.waitFor({ state: "visible" });
+      await detail.waitForFunction(() => document.querySelectorAll("#songLibraryList li").length === 3);
+      assert.deepEqual(await names(), ["apple (C)", "Middle (C)", "Zebra (C)"]);
+      assert.match(await saved.getAttribute("aria-label"), /sorted newest first/);
+      assert.equal(await detail.locator("#songLibraryCount").textContent(), "3 songs");
+      await saved.click();
+      assert.deepEqual(await names(), ["Zebra (C)", "Middle (C)", "apple (C)"]);
+      await song.focus();
+      await detail.keyboard.press("Enter");
+      assert.deepEqual(await names(), ["apple (C)", "Middle (C)", "Zebra (C)"]);
+      assert.match(await song.getAttribute("aria-label"), /sorted A to Z/);
+      await song.click();
+      assert.deepEqual(await names(), ["Zebra (C)", "Middle (C)", "apple (C)"]);
+      await saved.click();
+      assert.deepEqual(await names(), ["apple (C)", "Middle (C)", "Zebra (C)"]);
+      assert.equal(requests, 1);
+      await detail.locator("#songLibraryList button").last().click();
+      await detail.locator('#importChoice button[value="replace"]').click();
+      await detail.waitForFunction(() => JSON.parse(localStorage.getItem("worship-notes-sheet-v1")).text === "Zebra (C)\nZ");
+    }
+  });
+
+  await t.test("library close is disabled while a song is saving", async (t) => {
+    const detail = await browser.newPage();
+    t.after(() => detail.close());
+    await detail.addInitScript(() => localStorage.setItem("worship-notes-sheet-v1", JSON.stringify({
+      text: "First (C)\nAlpha", chords: {}, pauses: {}, extras: {}
+    })));
+    let release, started;
+    const saving = new Promise((resolve) => { started = resolve; });
+    const response = new Promise((resolve) => { release = resolve; });
+    t.after(() => release());
+    await detail.route("**/api/chords/songs", async (route) => {
+      started();
+      await response;
+      await route.fulfill({ status: 201, json: { id: 1 } });
+    });
+    await detail.goto(`http://127.0.0.1:${server.address().port}/chords.html`);
+    await detail.locator("#songList .song-options summary").click();
+    await detail.getByRole("button", { name: "Save First (C) to server" }).click();
+    await detail.getByRole("button", { name: "Save song" }).click();
+    await saving;
+    assert.equal(await detail.getByRole("button", { name: "Close library" }).isDisabled(), true);
+    await detail.keyboard.press("Escape");
+    assert.equal(await detail.locator("#songLibrary").isVisible(), true);
+    release();
+    await detail.locator("#songLibrary").waitFor({ state: "hidden" });
+  });
+
   await t.test("new songs default to double columns and toggles respond to a held click", async (t) => {
     const detail = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     t.after(() => detail.close());
@@ -554,14 +838,15 @@ test("chord sheet browser behavior", { skip: !playwright && "Playwright is not i
     await detail.waitForFunction(() => document.querySelectorAll("#paperStack > .paper-page").length === 4);
     assert.equal(await detail.getByRole("button", { name: "Go to page 4", includeHidden: true }).count(), 0);
     assert.equal(await detail.locator(".page-number").count(), 0);
-    assert.equal(await detail.locator(".page-thumbnail, .page-card, #previewToggle").count(), 0);
+    assert.equal(await detail.locator(".song-preview, .page-thumbnail, .page-card, #previewToggle").count(), 0);
     assert.equal(await detail.getByRole("button", { name: /Move page/ }).count(), 0);
     assert.equal(await detail.locator("#songList .song-sheet").count(), 3);
     await detail.locator("#songList .song-options summary").click();
     await detail.getByRole("button", { name: "Double column" }).click();
     await detail.waitForFunction(() =>
       document.querySelector('#songList [data-action="song-layout"]')?.textContent === "Single column");
-    assert.equal(await detail.locator(".page-thumbnail, .page-card, #previewToggle").count(), 0);
+    await detail.locator("#paperStack > .paper-page").last().scrollIntoViewIfNeeded();
+    assert.equal(await detail.locator(".song-preview, .page-thumbnail, .page-card, #previewToggle").count(), 0);
   });
 
   await t.test("an empty sheet still has an editable page", async (t) => {
