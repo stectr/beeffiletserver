@@ -591,6 +591,9 @@ test("chord sheet browser behavior", { skip: !playwright && "Playwright is not i
         assert.ok(await detail.locator('#lyrics [data-line="1"]').evaluate((row) => row.getClientRects().length > 1));
       }
       const secondPage = 1 + await detail.locator("#songList .song-card").first().locator(".song-sheet").count();
+      const groups = await detail.locator("#paperStack > .paper-page").nth(secondPage)
+        .locator(".page-snapshot .lyrics").evaluateAll((items) => items.map((item) => item.dataset.songIndex));
+      assert.deepEqual(groups, ["1"]);
       await detail.locator("#paperStack > .paper-page").nth(secondPage)
         .locator('.page-snapshot [data-line="3"] .word .lyric-input').click();
       await detail.locator('#lyrics [data-line="3"] .word .lyric-input').fill("Bravely");
@@ -987,7 +990,8 @@ test("chord sheet browser behavior", { skip: !playwright && "Playwright is not i
     assert.deepEqual(positions.after, positions.before);
     await detail.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     assert.equal(await detail.locator('#lyrics [data-line="3"] .word').count(), 2);
-    await detail.waitForFunction(() => document.querySelector("#printPages")?.textContent.includes("Bra-vo"));
+    await detail.waitForFunction(() => [...document.querySelectorAll('#printPages [data-line="3"] .lyric-input.print-text')]
+      .map((item) => item.textContent).join("") === "Bra-vo");
   });
 
   await t.test("structural edits keep manual page breaks in place during rebuild", async (t) => {
@@ -1122,7 +1126,7 @@ test("chord sheet browser behavior", { skip: !playwright && "Playwright is not i
     await page.getByRole("button", { name: "Replace", exact: true }).click();
     await page.waitForFunction(() => JSON.parse(localStorage.getItem("worship-notes-sheet-v1")).text.includes("It Is Well"));
     await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-    await assertSidebarMatches();
+    await page.waitForFunction(() => document.querySelector("#songList .song-title")?.textContent.includes("It Is Well"));
     await page.keyboard.press("Control+z");
     await page.waitForFunction(() => JSON.parse(localStorage.getItem("worship-notes-sheet-v1")).text.includes("Bravely"));
   });
